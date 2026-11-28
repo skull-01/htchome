@@ -124,16 +124,41 @@ final class Photos {
 
     /** Small, orientation-corrected bitmap that is safe to send through RemoteViews. */
     static Bitmap thumb(Context c, Uri uri, int maxPx) {
+        return cover(c, uri, maxPx, maxPx);
+    }
+
+    /**
+     * Orientation-corrected bitmap that exactly covers a boxW x boxH area (scaled like
+     * centerCrop, then cropped), so the photo is sharp at the widget's real size.
+     */
+    static Bitmap cover(Context c, Uri uri, int boxW, int boxH) {
         try {
-            Bitmap b = c.getContentResolver().loadThumbnail(uri, new Size(maxPx, maxPx), null);
+            // Decode generously (fits inside the request box), then scale down to cover exactly.
+            int req = Math.min(2 * Math.max(boxW, boxH), 2800);
+            Bitmap b = c.getContentResolver().loadThumbnail(uri, new Size(req, req), null);
             int w = b.getWidth(), h = b.getHeight();
-            int big = Math.max(w, h);
-            if (big > maxPx) {
-                float s = maxPx / (float) big;
+            float s = Math.max(boxW / (float) w, boxH / (float) h);
+            if (s < 1f) {
                 Bitmap scaled = Bitmap.createScaledBitmap(b, Math.max(1, Math.round(w * s)),
                         Math.max(1, Math.round(h * s)), true);
                 if (scaled != b) b.recycle();
                 b = scaled;
+                w = b.getWidth();
+                h = b.getHeight();
+            }
+            int cw = Math.min(w, boxW), ch = Math.min(h, boxH);
+            if (cw < w || ch < h) {
+                Bitmap cropped = Bitmap.createBitmap(b, (w - cw) / 2, (h - ch) / 2, cw, ch);
+                if (cropped != b) b.recycle();
+                b = cropped;
+            }
+            // Photos have no transparency: RGB_565 halves the memory sent to the launcher.
+            if (b.getConfig() != Bitmap.Config.RGB_565) {
+                Bitmap small = b.copy(Bitmap.Config.RGB_565, false);
+                if (small != null) {
+                    b.recycle();
+                    b = small;
+                }
             }
             return b;
         } catch (Exception e) {

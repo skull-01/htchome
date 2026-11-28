@@ -19,12 +19,12 @@ public class PhotoService extends RemoteViewsService {
     }
 
     static final class Factory implements RemoteViewsFactory {
-        private static final int MAX_PHOTOS = 60;
-        private static final int THUMB_PX = 560;
+        static final int MAX_PHOTOS = 60;
 
         private final Context c;
         private final int id;
         private List<Photos.Item> items = new ArrayList<>();
+        private int[] box = {800, 800};
 
         Factory(Context c, int id) {
             this.c = c;
@@ -36,6 +36,13 @@ public class PhotoService extends RemoteViewsService {
         @Override
         public void onDataSetChanged() {
             items = Photos.load(c, Prefs.bucket(c, id), Prefs.shuffle(c, id), MAX_PHOTOS);
+            if (Widgets.isStack(AppWidgetManager.getInstance(c), id)) {
+                int[] b = Widgets.photoBox(c, id);
+                int side = Math.min(b[0], b[1]);
+                box = new int[]{side, side};
+            } else {
+                box = Widgets.photoBox(c, id);
+            }
         }
 
         @Override public void onDestroy() { items.clear(); }
@@ -48,7 +55,7 @@ public class PhotoService extends RemoteViewsService {
             if (position < 0 || position >= items.size()) return rv;
             Photos.Item it = items.get(position);
 
-            Bitmap b = Photos.thumb(c, it.uri, THUMB_PX);
+            Bitmap b = Photos.cover(c, it.uri, box[0], box[1]);
             if (b != null) rv.setImageViewBitmap(R.id.photo, b);
 
             Intent fill = new Intent();

@@ -31,10 +31,19 @@ final class Prefs {
                 .apply();
     }
 
+    /** Which photo the Photos widget was last told to show, and when. */
+    static int position(Context c, int id) { return sp(c).getInt("pos_" + id, 0); }
+    static long positionTime(Context c, int id) { return sp(c).getLong("posTime_" + id, System.currentTimeMillis()); }
+
+    static void savePosition(Context c, int id, int pos, long time) {
+        sp(c).edit().putInt("pos_" + id, pos).putLong("posTime_" + id, time).apply();
+    }
+
     static void delete(Context c, int id) {
         sp(c).edit()
                 .remove("bucket_" + id).remove("bucketName_" + id).remove("interval_" + id)
                 .remove("shuffle_" + id).remove("version_" + id)
+                .remove("pos_" + id).remove("posTime_" + id)
                 .apply();
     }
 }

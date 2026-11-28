@@ -8,6 +8,7 @@ import android.content.Context;
 import android.content.Intent;
 import android.graphics.Bitmap;
 import android.net.Uri;
+import android.os.Bundle;
 import android.widget.RemoteViews;
 
 import java.util.List;
@@ -24,9 +25,40 @@ final class Widgets {
 
     /** Shows the next photo in a Photos widget, with its normal change animation. */
     static void showNext(Context c, AppWidgetManager m, int id) {
+        // One UI's widget host re-applies the merged views, so a relative showNext() only works once.
+        // Instead jump to an absolute position: where the slideshow should be by now, plus one.
+        int count = Photos.load(c, Prefs.bucket(c, id), false, PhotoService.Factory.MAX_PHOTOS).size();
+        if (count < 2) return;
+        // The flipper keeps its own timer (setDisplayedChild doesn't reset it), so it is at
+        // taps + (time since the widget was drawn / interval). One more tap = one further.
+        long start = Prefs.positionTime(c, id);
+        int taps = Prefs.position(c, id) + 1;
+        long timerFlips = Math.max(0, (System.currentTimeMillis() - start) / (Prefs.interval(c, id) * 1000L));
+        int pos = (int) ((taps + timerFlips) % count);
+        Prefs.savePosition(c, id, taps, start);
+
         RemoteViews rv = new RemoteViews(c.getPackageName(), frameLayout(Prefs.interval(c, id)));
-        rv.showNext(R.id.flipper);
+        rv.setDisplayedChild(R.id.flipper, pos);
         m.partiallyUpdateAppWidget(id, rv);
+    }
+
+    /**
+     * Size in pixels of the photo area inside the card at this widget's current size
+     * (widget minus the 10/12 dp outer padding and the 16 dp card border on each side),
+     * so photos can be decoded to exactly fill it.
+     */
+    static int[] photoBox(Context c, int id) {
+        Bundle o = AppWidgetManager.getInstance(c).getAppWidgetOptions(id);
+        int wdp = o.getInt(AppWidgetManager.OPTION_APPWIDGET_MAX_WIDTH, 0);
+        int hdp = o.getInt(AppWidgetManager.OPTION_APPWIDGET_MAX_HEIGHT, 0);
+        if (wdp <= 0 || hdp <= 0) { wdp = 360; hdp = 600; }
+        float d = c.getResources().getDisplayMetrics().density;
+        int w = Math.round((wdp - 2 * (10 + 16)) * d);
+        int h = Math.round((hdp - 2 * (12 + 16)) * d);
+        // Keep each photo under ~4 MB (RGB_565) for the transfer to the launcher.
+        float cap = (float) Math.sqrt(2_000_000f / Math.max(1, (long) w * h));
+        if (cap < 1f) { w = Math.round(w * cap); h = Math.round(h * cap); }
+        return new int[]{Math.max(200, w), Math.max(200, h)};
     }
 
     private static int frameLayout(int seconds) {
@@ -57,7 +89,7 @@ final class Widgets {
             List<Photos.Item> backs = Photos.load(c, Prefs.bucket(c, id), true, 2);
             int[] views = {R.id.back1, R.id.back2};
             for (int i = 0; i < views.length && i < backs.size(); i++) {
-                Bitmap b = Photos.thumb(c, backs.get(i).uri, 320);
+                Bitmap b = Photos.thumb(c, backs.get(i).uri, 480);
                 if (b != null) rv.setImageViewBitmap(views[i], b);
             }
         }
@@ -85,6 +117,7 @@ final class Widgets {
 
         m.updateAppWidget(id, rv);
         m.notifyAppWidgetViewDataChanged(id, list);
+        Prefs.savePosition(c, id, 0, System.currentTimeMillis());
     }
 
     static void updateAll(Context c) {

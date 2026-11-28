@@ -27,6 +27,12 @@ public class FrameWidget extends AppWidgetProvider {
     }
 
     @Override
+    public void onAppWidgetOptionsChanged(Context c, AppWidgetManager m, int id, android.os.Bundle options) {
+        // Resized: reload photos at the new size.
+        Widgets.update(c, m, id);
+    }
+
+    @Override
     public void onDeleted(Context c, int[] ids) {
         for (int id : ids) Prefs.delete(c, id);
     }
