@@ -152,14 +152,8 @@ final class Photos {
                 if (cropped != b) b.recycle();
                 b = cropped;
             }
-            // Photos have no transparency: RGB_565 halves the memory sent to the launcher.
-            if (b.getConfig() != Bitmap.Config.RGB_565) {
-                Bitmap small = b.copy(Bitmap.Config.RGB_565, false);
-                if (small != null) {
-                    b.recycle();
-                    b = small;
-                }
-            }
+            // Kept in full 32-bit colour (ARGB_8888): RGB_565 would halve the memory but
+            // shows banding in smooth gradients like skies.
             return b;
         } catch (Exception e) {
             return null;

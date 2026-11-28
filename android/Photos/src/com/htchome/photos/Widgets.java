@@ -81,7 +81,7 @@ final class Widgets {
         float d = c.getResources().getDisplayMetrics().density;
         int w = Math.round((wdp - 2 * (10 + 16)) * d);
         int h = Math.round((hdp - 2 * (12 + 16)) * d);
-        // Keep each photo under ~4 MB (RGB_565) for the transfer to the launcher.
+        // Keep each photo under ~8 MB (2 MP at 32-bit colour) for the transfer to the launcher.
         float cap = (float) Math.sqrt(2_000_000f / Math.max(1, (long) w * h));
         if (cap < 1f) { w = Math.round(w * cap); h = Math.round(h * cap); }
         return new int[]{Math.max(200, w), Math.max(200, h)};
