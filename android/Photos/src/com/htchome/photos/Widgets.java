@@ -39,6 +39,11 @@ final class Widgets {
         step(c, m, id, 1);
     }
 
+    /** Goes back to the previous photo. */
+    static void showPrevious(Context c, AppWidgetManager m, int id) {
+        step(c, m, id, -1);
+    }
+
     private static void step(Context c, AppWidgetManager m, int id, int by) {
         // One UI's widget host re-applies the merged views, so a relative showNext() only works once.
         // Instead jump to an absolute position: the current photo plus or minus one.
@@ -131,6 +136,12 @@ final class Widgets {
                     .setAction(FrameWidget.ACTION_NEXT)
                     .putExtra(AppWidgetManager.EXTRA_APPWIDGET_ID, id);
             rv.setOnClickPendingIntent(R.id.tap_area, PendingIntent.getBroadcast(c, id, next,
+                    PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE));
+            // Left half goes back.
+            Intent prev = new Intent(c, FrameWidget.class)
+                    .setAction(FrameWidget.ACTION_PREV)
+                    .putExtra(AppWidgetManager.EXTRA_APPWIDGET_ID, id);
+            rv.setOnClickPendingIntent(R.id.tap_left, PendingIntent.getBroadcast(c, 300000 + id, prev,
                     PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE));
             // Corner button opens the photo being shown in the gallery.
             Intent open = new Intent(c, FrameWidget.class)

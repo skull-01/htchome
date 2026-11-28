@@ -7,23 +7,27 @@ import android.content.Intent;
 
 /**
  * Photos: a pile of prints that changes on a timer.
- * Tap = next photo; the corner button opens the photo being shown in the gallery.
+ * Tap right half = next photo, left half = previous; the lower corners open the photo in the gallery.
  */
 public class FrameWidget extends AppWidgetProvider {
     static final String ACTION_NEXT = "com.htchome.photos.action.NEXT";
 
+    static final String ACTION_PREV = "com.htchome.photos.action.PREV";
     static final String ACTION_OPEN = "com.htchome.photos.action.OPEN";
 
     @Override
     public void onReceive(Context c, Intent intent) {
         String action = intent.getAction();
-        if (ACTION_NEXT.equals(action) || ACTION_OPEN.equals(action)) {
+        if (ACTION_NEXT.equals(action) || ACTION_PREV.equals(action) || ACTION_OPEN.equals(action)) {
             int id = intent.getIntExtra(AppWidgetManager.EXTRA_APPWIDGET_ID, AppWidgetManager.INVALID_APPWIDGET_ID);
             if (id == AppWidgetManager.INVALID_APPWIDGET_ID) return;
+            AppWidgetManager m = AppWidgetManager.getInstance(c);
             if (ACTION_OPEN.equals(action)) {
-                Widgets.openCurrent(c, id);   // corner button: open the full photo
+                Widgets.openCurrent(c, id);       // corner: open the full photo
+            } else if (ACTION_PREV.equals(action)) {
+                Widgets.showPrevious(c, m, id);   // left half: back
             } else {
-                Widgets.showNext(c, AppWidgetManager.getInstance(c), id);   // tap: next photo, instantly
+                Widgets.showNext(c, m, id);       // right half: forward
             }
             return;
         }

@@ -58,12 +58,27 @@
         android:inAnimation="@animator/photo_in"
         android:outAnimation="@animator/photo_out" />
 
-    <!-- Invisible layer on top: a tap anywhere moves on to the next photo. (Item fill-in clicks
-         inside AdapterViewFlipper don't reach the widget on Samsung's launcher.) -->
-    <FrameLayout
-        android:id="@+id/tap_area"
+    <!-- Invisible layer on top: tap the right half for the next photo, the left half to go back.
+         (Item fill-in clicks inside AdapterViewFlipper don't reach the widget on Samsung's launcher.) -->
+    <LinearLayout
         android:layout_width="match_parent"
-        android:layout_height="match_parent" />
+        android:layout_height="match_parent"
+        android:orientation="horizontal">
+
+        <!-- left half: previous photo -->
+        <FrameLayout
+            android:id="@+id/tap_left"
+            android:layout_width="0dp"
+            android:layout_height="match_parent"
+            android:layout_weight="1" />
+
+        <!-- right half: next photo -->
+        <FrameLayout
+            android:id="@+id/tap_area"
+            android:layout_width="0dp"
+            android:layout_height="match_parent"
+            android:layout_weight="1" />
+    </LinearLayout>
 
     <!-- Invisible spot in the photo's lower-left corner: also opens the full photo. -->
     <FrameLayout
