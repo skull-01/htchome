@@ -27,6 +27,7 @@ public class PhotoService extends RemoteViewsService {
         private final int id;
         private List<Photos.Item> items = new ArrayList<>();
         private int[] box = {800, 800};
+        private boolean stack;
 
         Factory(Context c, int id) {
             this.c = c;
@@ -38,11 +39,9 @@ public class PhotoService extends RemoteViewsService {
         @Override
         public void onDataSetChanged() {
             items = Photos.load(c, Prefs.bucket(c, id), Prefs.shuffle(c, id), MAX_PHOTOS);
-            // Remember the order so a double-tap can open the exact photo being shown.
-            long[] ids = new long[items.size()];
-            for (int i = 0; i < ids.length; i++) ids[i] = ContentUris.parseId(items.get(i).uri);
-            Prefs.saveOrder(c, id, ids);
-            if (Widgets.isStack(AppWidgetManager.getInstance(c), id)) {
+            Prefs.saveCount(c, id, items.size());
+            stack = Widgets.isStack(AppWidgetManager.getInstance(c), id);
+            if (stack) {
                 int[] b = Widgets.photoBox(c, id);
                 int side = Math.min(b[0], b[1]);
                 box = new int[]{side, side};
@@ -57,18 +56,36 @@ public class PhotoService extends RemoteViewsService {
 
         @Override
         public RemoteViews getViewAt(int position) {
-            RemoteViews rv = new RemoteViews(c.getPackageName(), R.layout.widget_item);
+            RemoteViews rv = new RemoteViews(c.getPackageName(),
+                    stack ? R.layout.widget_item : R.layout.widget_item_frame);
             if (position < 0 || position >= items.size()) return rv;
             Photos.Item it = items.get(position);
 
             Bitmap b = Photos.cover(c, it.uri, box[0], box[1]);
             if (b != null) rv.setImageViewBitmap(R.id.photo, b);
 
-            Intent fill = new Intent();
-            fill.setDataAndType(it.uri, "image/*");
-            fill.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION);
-            rv.setOnClickFillInIntent(R.id.item_root, fill);
+            if (stack) {
+                // Photo stack: tapping a photo opens it (template is an ACTION_VIEW activity).
+                Intent fill = new Intent();
+                fill.setDataAndType(it.uri, "image/*");
+                fill.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION);
+                rv.setOnClickFillInIntent(R.id.item_root, fill);
+            } else {
+                // Photos: each tap area says what to do and which photo it was on.
+                long photoId = ContentUris.parseId(it.uri);
+                rv.setOnClickFillInIntent(R.id.tap_prev, tap(FrameWidget.CMD_PREV, position, photoId));
+                rv.setOnClickFillInIntent(R.id.tap_next, tap(FrameWidget.CMD_NEXT, position, photoId));
+                rv.setOnClickFillInIntent(R.id.open_left, tap(FrameWidget.CMD_OPEN, position, photoId));
+                rv.setOnClickFillInIntent(R.id.open_right, tap(FrameWidget.CMD_OPEN, position, photoId));
+            }
             return rv;
+        }
+
+        private static Intent tap(String cmd, int position, long photoId) {
+            return new Intent()
+                    .putExtra(FrameWidget.EXTRA_CMD, cmd)
+                    .putExtra(FrameWidget.EXTRA_INDEX, position)
+                    .putExtra(FrameWidget.EXTRA_PHOTO, photoId);
         }
 
         @Override public RemoteViews getLoadingView() { return null; }

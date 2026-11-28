@@ -58,49 +58,7 @@
         android:inAnimation="@animator/photo_in"
         android:outAnimation="@animator/photo_out" />
 
-    <!-- Invisible layer on top: tap the right half for the next photo, the left half to go back.
-         (Item fill-in clicks inside AdapterViewFlipper don't reach the widget on Samsung's launcher.) -->
-    <LinearLayout
-        android:layout_width="match_parent"
-        android:layout_height="match_parent"
-        android:orientation="horizontal">
-
-        <!-- left half: previous photo -->
-        <FrameLayout
-            android:id="@+id/tap_left"
-            android:layout_width="0dp"
-            android:layout_height="match_parent"
-            android:layout_weight="1" />
-
-        <!-- right half: next photo -->
-        <FrameLayout
-            android:id="@+id/tap_area"
-            android:layout_width="0dp"
-            android:layout_height="match_parent"
-            android:layout_weight="1" />
-    </LinearLayout>
-
-    <!-- Invisible spot in the photo's lower-left corner: also opens the full photo. -->
-    <FrameLayout
-        android:id="@+id/open_photo_left"
-        android:layout_width="40dp"
-        android:layout_height="40dp"
-        android:layout_gravity="bottom|start"
-        android:layout_marginLeft="26dp"
-        android:layout_marginBottom="28dp"
-        android:contentDescription="Open photo" />
-
-    <!-- Small button in the photo's lower-right corner: opens the full photo in the gallery. -->
-    <ImageView
-        android:id="@+id/open_photo"
-        android:layout_width="28dp"
-        android:layout_height="28dp"
-        android:layout_gravity="bottom|end"
-        android:layout_marginRight="32dp"
-        android:layout_marginBottom="34dp"
-        android:alpha="0.5"
-        android:contentDescription="Open photo"
-        android:src="@drawable/ic_open_photo" />
+    <!-- Tap areas (back / next / open) are inside each photo card: layout/widget_item_frame.xml -->
 
     <TextView
         android:id="@+id/empty"

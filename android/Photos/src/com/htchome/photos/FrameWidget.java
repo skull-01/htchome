@@ -10,24 +10,30 @@ import android.content.Intent;
  * Tap right half = next photo, left half = previous; the lower corners open the photo in the gallery.
  */
 public class FrameWidget extends AppWidgetProvider {
-    static final String ACTION_NEXT = "com.htchome.photos.action.NEXT";
 
-    static final String ACTION_PREV = "com.htchome.photos.action.PREV";
-    static final String ACTION_OPEN = "com.htchome.photos.action.OPEN";
+    /** A tap on a photo card; the card fills in the extras below. */
+    static final String ACTION_TAP = "com.htchome.photos.action.TAP";
+    static final String EXTRA_CMD = "cmd";
+    static final String EXTRA_INDEX = "index";
+    static final String EXTRA_PHOTO = "photo";
+    static final String CMD_PREV = "prev";
+    static final String CMD_NEXT = "next";
+    static final String CMD_OPEN = "open";
 
     @Override
     public void onReceive(Context c, Intent intent) {
-        String action = intent.getAction();
-        if (ACTION_NEXT.equals(action) || ACTION_PREV.equals(action) || ACTION_OPEN.equals(action)) {
+        if (ACTION_TAP.equals(intent.getAction())) {
             int id = intent.getIntExtra(AppWidgetManager.EXTRA_APPWIDGET_ID, AppWidgetManager.INVALID_APPWIDGET_ID);
-            if (id == AppWidgetManager.INVALID_APPWIDGET_ID) return;
+            String cmd = intent.getStringExtra(EXTRA_CMD);
+            int index = intent.getIntExtra(EXTRA_INDEX, -1);
+            if (id == AppWidgetManager.INVALID_APPWIDGET_ID || cmd == null || index < 0) return;
             AppWidgetManager m = AppWidgetManager.getInstance(c);
-            if (ACTION_OPEN.equals(action)) {
-                Widgets.openCurrent(c, id);       // corner: open the full photo
-            } else if (ACTION_PREV.equals(action)) {
-                Widgets.showPrevious(c, m, id);   // left half: back
+            if (CMD_OPEN.equals(cmd)) {
+                Widgets.openPhoto(c, intent.getLongExtra(EXTRA_PHOTO, -1));   // corners: open it
+            } else if (CMD_PREV.equals(cmd)) {
+                Widgets.showIndex(c, m, id, index - 1);                       // left half: back
             } else {
-                Widgets.showNext(c, m, id);       // right half: forward
+                Widgets.showIndex(c, m, id, index + 1);                       // right half: next
             }
             return;
         }

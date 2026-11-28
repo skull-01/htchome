@@ -1,0 +1,58 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- One photo card in the Photos widget. The tap areas live inside the card, so each tap
+     reports exactly which photo it was on (the flipper pauses while the widget is hidden,
+     so the widget can't work that out from time). -->
+<FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:id="@+id/item_root"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:background="@drawable/photo_card"
+    android:padding="16dp">
+
+    <ImageView
+        android:id="@+id/photo"
+        android:layout_width="match_parent"
+        android:layout_height="match_parent"
+        android:background="#FFFFFFFF"
+        android:scaleType="centerCrop" />
+
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="match_parent"
+        android:orientation="horizontal">
+
+        <!-- left half: previous photo -->
+        <FrameLayout
+            android:id="@+id/tap_prev"
+            android:layout_width="0dp"
+            android:layout_height="match_parent"
+            android:layout_weight="1" />
+
+        <!-- right half: next photo -->
+        <FrameLayout
+            android:id="@+id/tap_next"
+            android:layout_width="0dp"
+            android:layout_height="match_parent"
+            android:layout_weight="1" />
+    </LinearLayout>
+
+    <!-- invisible spot in the lower-left corner: open the full photo -->
+    <FrameLayout
+        android:id="@+id/open_left"
+        android:layout_width="40dp"
+        android:layout_height="40dp"
+        android:layout_gravity="bottom|start"
+        android:contentDescription="Open photo" />
+
+    <!-- small button in the lower-right corner: open the full photo -->
+    <ImageView
+        android:id="@+id/open_right"
+        android:layout_width="28dp"
+        android:layout_height="28dp"
+        android:layout_gravity="bottom|end"
+        android:layout_marginRight="6dp"
+        android:layout_marginBottom="6dp"
+        android:alpha="0.5"
+        android:contentDescription="Open photo"
+        android:src="@drawable/ic_open_photo" />
+</FrameLayout>

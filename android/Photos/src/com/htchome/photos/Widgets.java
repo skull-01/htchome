@@ -25,44 +25,22 @@ final class Widgets {
     }
 
     /**
-     * Index of the photo the flipper is showing. The flipper keeps its own timer
-     * (setDisplayedChild doesn't reset it), so it is at taps + time since drawn / interval.
+     * Shows the photo at {@code index} (wrapping around), with the normal change animation.
+     * The tapped card tells us its own index, so this is exact even if the slideshow was paused.
+     * (One UI re-applies the merged views, so a relative showNext() would only work once.)
      */
-    private static int currentIndex(Context c, int id, int count) {
-        long start = Prefs.positionTime(c, id);
-        long timerFlips = Math.max(0, (System.currentTimeMillis() - start) / (Prefs.interval(c, id) * 1000L));
-        return (int) ((Prefs.position(c, id) + timerFlips) % count);
-    }
-
-    /** Shows the next photo in a Photos widget, with its normal change animation. */
-    static void showNext(Context c, AppWidgetManager m, int id) {
-        step(c, m, id, 1);
-    }
-
-    /** Goes back to the previous photo. */
-    static void showPrevious(Context c, AppWidgetManager m, int id) {
-        step(c, m, id, -1);
-    }
-
-    private static void step(Context c, AppWidgetManager m, int id, int by) {
-        // One UI's widget host re-applies the merged views, so a relative showNext() only works once.
-        // Instead jump to an absolute position: the current photo plus or minus one.
-        int count = Prefs.order(c, id).length;
+    static void showIndex(Context c, AppWidgetManager m, int id, int index) {
+        int count = Prefs.count(c, id);
         if (count < 2) return;
-        int taps = ((Prefs.position(c, id) + by) % count + count) % count;
-        Prefs.savePosition(c, id, taps, Prefs.positionTime(c, id));
-        int pos = currentIndex(c, id, count);
-
+        int pos = ((index % count) + count) % count;
         RemoteViews rv = new RemoteViews(c.getPackageName(), frameLayout(Prefs.interval(c, id)));
         rv.setDisplayedChild(R.id.flipper, pos);
         m.partiallyUpdateAppWidget(id, rv);
     }
 
-    /** Opens the photo the Photos widget is showing in the default gallery app. */
-    static void openCurrent(Context c, int id) {
-        long[] order = Prefs.order(c, id);
-        if (order.length == 0) return;
-        Uri uri = ContentUris.withAppendedId(Photos.IMAGES, order[currentIndex(c, id, order.length)]);
+    /** Opens a photo in the default gallery app. */
+    static void openPhoto(Context c, long photoId) {
+        Uri uri = ContentUris.withAppendedId(Photos.IMAGES, photoId);
         Intent view = new Intent(Intent.ACTION_VIEW)
                 .setDataAndType(uri, "image/*")
                 .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_GRANT_READ_URI_PERMISSION);
@@ -125,33 +103,21 @@ final class Widgets {
             }
         }
 
+        PendingIntent tpl;
         if (stack) {
             // Photo stack: tapping a photo opens it in the gallery; the item fills in the photo URI.
-            PendingIntent tpl = PendingIntent.getActivity(c, id, new Intent(Intent.ACTION_VIEW),
+            tpl = PendingIntent.getActivity(c, id, new Intent(Intent.ACTION_VIEW),
                     PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_MUTABLE);
-            rv.setPendingIntentTemplate(list, tpl);
         } else {
-            // Photos: a tap anywhere moves on to the next photo, like HTC Home.
-            Intent next = new Intent(c, FrameWidget.class)
-                    .setAction(FrameWidget.ACTION_NEXT)
+            // Photos: each card's tap areas fill in what to do (back / next / open) and which
+            // photo they're on; FrameWidget handles the broadcast.
+            Intent tap = new Intent(c, FrameWidget.class)
+                    .setAction(FrameWidget.ACTION_TAP)
                     .putExtra(AppWidgetManager.EXTRA_APPWIDGET_ID, id);
-            rv.setOnClickPendingIntent(R.id.tap_area, PendingIntent.getBroadcast(c, id, next,
-                    PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE));
-            // Left half goes back.
-            Intent prev = new Intent(c, FrameWidget.class)
-                    .setAction(FrameWidget.ACTION_PREV)
-                    .putExtra(AppWidgetManager.EXTRA_APPWIDGET_ID, id);
-            rv.setOnClickPendingIntent(R.id.tap_left, PendingIntent.getBroadcast(c, 300000 + id, prev,
-                    PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE));
-            // Corner button opens the photo being shown in the gallery.
-            Intent open = new Intent(c, FrameWidget.class)
-                    .setAction(FrameWidget.ACTION_OPEN)
-                    .putExtra(AppWidgetManager.EXTRA_APPWIDGET_ID, id);
-            PendingIntent openPi = PendingIntent.getBroadcast(c, 200000 + id, open,
-                    PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE);
-            rv.setOnClickPendingIntent(R.id.open_photo, openPi);
-            rv.setOnClickPendingIntent(R.id.open_photo_left, openPi);   // invisible lower-left spot
+            tpl = PendingIntent.getBroadcast(c, id, tap,
+                    PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_MUTABLE);
         }
+        rv.setPendingIntentTemplate(list, tpl);
 
         // Tapping the empty frame opens the settings.
         Intent cfg = new Intent(c, ConfigActivity.class)
@@ -162,7 +128,6 @@ final class Widgets {
 
         m.updateAppWidget(id, rv);
         m.notifyAppWidgetViewDataChanged(id, list);
-        Prefs.savePosition(c, id, 0, System.currentTimeMillis());
     }
 
     static void updateAll(Context c) {

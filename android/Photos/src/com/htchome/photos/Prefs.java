@@ -31,37 +31,18 @@ final class Prefs {
                 .apply();
     }
 
-    /** Which photo the Photos widget was last told to show, and when. */
-    static int position(Context c, int id) { return sp(c).getInt("pos_" + id, 0); }
-    static long positionTime(Context c, int id) { return sp(c).getLong("posTime_" + id, System.currentTimeMillis()); }
+    /** How many photos the widget's list currently holds (for wrapping back/next). */
+    static int count(Context c, int id) { return sp(c).getInt("count_" + id, 0); }
 
-    static void savePosition(Context c, int id, int pos, long time) {
-        sp(c).edit().putInt("pos_" + id, pos).putLong("posTime_" + id, time).apply();
-    }
-
-    /** MediaStore ids of the photos in the order the widget is showing them (shuffle included). */
-    static long[] order(Context c, int id) {
-        String s = sp(c).getString("order_" + id, "");
-        if (s.length() == 0) return new long[0];
-        String[] parts = s.split(",");
-        long[] out = new long[parts.length];
-        for (int i = 0; i < parts.length; i++) out[i] = Long.parseLong(parts[i]);
-        return out;
-    }
-
-    static void saveOrder(Context c, int id, long[] ids) {
-        StringBuilder sb = new StringBuilder();
-        for (int i = 0; i < ids.length; i++) {
-            if (i > 0) sb.append(',');
-            sb.append(ids[i]);
-        }
-        sp(c).edit().putString("order_" + id, sb.toString()).apply();
+    static void saveCount(Context c, int id, int count) {
+        sp(c).edit().putInt("count_" + id, count).apply();
     }
 
     static void delete(Context c, int id) {
         sp(c).edit()
                 .remove("bucket_" + id).remove("bucketName_" + id).remove("interval_" + id)
-                .remove("shuffle_" + id).remove("version_" + id)
+                .remove("shuffle_" + id).remove("version_" + id).remove("count_" + id)
+                // keys from older versions
                 .remove("pos_" + id).remove("posTime_" + id).remove("order_" + id)
                 .apply();
     }
