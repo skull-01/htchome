@@ -73,6 +73,7 @@
         android:layout_gravity="bottom|end"
         android:layout_marginRight="32dp"
         android:layout_marginBottom="34dp"
+        android:alpha="0.5"
         android:contentDescription="Open photo"
         android:src="@drawable/ic_open_photo" />
 
