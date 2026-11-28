@@ -22,6 +22,13 @@ final class Widgets {
                 && info.provider.getClassName().endsWith(".StackWidget");
     }
 
+    /** Shows the next photo in a Photos widget, with its normal change animation. */
+    static void showNext(Context c, AppWidgetManager m, int id) {
+        RemoteViews rv = new RemoteViews(c.getPackageName(), frameLayout(Prefs.interval(c, id)));
+        rv.showNext(R.id.flipper);
+        m.partiallyUpdateAppWidget(id, rv);
+    }
+
     private static int frameLayout(int seconds) {
         switch (seconds) {
             case 5: return R.layout.widget_frame_5;
@@ -55,11 +62,19 @@ final class Widgets {
             }
         }
 
-        // Tapping a photo opens it in the gallery; the item fills in the photo URI.
-        Intent view = new Intent(Intent.ACTION_VIEW);
-        PendingIntent tpl = PendingIntent.getActivity(c, id, view,
-                PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_MUTABLE);
-        rv.setPendingIntentTemplate(list, tpl);
+        if (stack) {
+            // Photo stack: tapping a photo opens it in the gallery; the item fills in the photo URI.
+            PendingIntent tpl = PendingIntent.getActivity(c, id, new Intent(Intent.ACTION_VIEW),
+                    PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_MUTABLE);
+            rv.setPendingIntentTemplate(list, tpl);
+        } else {
+            // Photos: a tap anywhere moves on to the next photo, like HTC Home.
+            Intent next = new Intent(c, FrameWidget.class)
+                    .setAction(FrameWidget.ACTION_NEXT)
+                    .putExtra(AppWidgetManager.EXTRA_APPWIDGET_ID, id);
+            rv.setOnClickPendingIntent(R.id.tap_area, PendingIntent.getBroadcast(c, id, next,
+                    PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE));
+        }
 
         // Tapping the empty frame opens the settings.
         Intent cfg = new Intent(c, ConfigActivity.class)
