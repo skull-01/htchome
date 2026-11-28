@@ -22,22 +22,15 @@ foreach ($p in $bt, $jar) { if (-not (Test-Path $p)) { throw "Missing $p - insta
 Remove-Item -Recurse -Force $out -ErrorAction SilentlyContinue
 New-Item -ItemType Directory -Force $out, $gen, "$out\classes" | Out-Null
 
-# One frame layout per change interval (AdapterViewFlipper's interval can't be set through RemoteViews).
-$tpl = Get-Content "$root\templates\widget_frame.xml" -Raw
-foreach ($s in 5, 10, 30, 60) {
-    [IO.File]::WriteAllText("$root\res\layout\widget_frame_$s.xml",
-        $tpl.Replace('{MS}', [string]($s * 1000)).Replace('{SEC}', [string]$s),
-        (New-Object Text.UTF8Encoding $false))
-}
-
 & "$bt\aapt2.exe" compile --dir "$root\res" -o "$out\res.zip"
 if ($LASTEXITCODE) { throw 'aapt2 compile failed' }
 & "$bt\aapt2.exe" link -o "$out\base.apk" -I $jar --manifest "$root\AndroidManifest.xml" `
     --java $gen --min-sdk-version 29 --target-sdk-version 31 --version-code 1 --version-name 1.0 "$out\res.zip"
 if ($LASTEXITCODE) { throw 'aapt2 link failed' }
 
-# Note: d8 (R8 8.2) crashes on anonymous inner classes compiled by JDK 21 javac, and android.jar
-# has no LambdaMetafactory, so the sources use named classes instead of anonymous ones / lambdas.
+# Note: d8 (R8 8.2) crashes on anonymous inner classes and generic subclasses (e.g. of LruCache)
+# compiled by JDK 21 javac, and android.jar has no LambdaMetafactory, so the sources use plain
+# named classes instead of anonymous ones, lambdas or generic subclasses.
 $srcs = @(Get-ChildItem -Recurse "$root\src", $gen -Filter *.java | ForEach-Object FullName)
 & javac -source 8 -target 8 -nowarn -Xlint:-options -encoding UTF-8 -bootclasspath $jar -d "$out\classes" @srcs
 if ($LASTEXITCODE) { throw 'javac failed' }

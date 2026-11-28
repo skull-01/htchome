@@ -4,40 +4,32 @@ import android.appwidget.AppWidgetManager;
 import android.appwidget.AppWidgetProvider;
 import android.content.Context;
 import android.content.Intent;
+import android.os.Bundle;
 
 /**
- * Photos: a pile of prints that changes on a timer.
- * Tap right half = next photo, left half = previous; the lower corners open the photo in the gallery.
+ * Photos: a pile of prints that changes on a timer. Right half = next photo, left half =
+ * previous, lower corners = open the photo in the gallery. The app runs the slideshow itself
+ * (Widgets.Timer), decoding each photo before flipping to it, so it never shows a loading card.
  */
 public class FrameWidget extends AppWidgetProvider {
-
-    /** A tap on a photo card; the card fills in the extras below. */
-    static final String ACTION_TAP = "com.htchome.photos.action.TAP";
-    static final String EXTRA_CMD = "cmd";
-    static final String EXTRA_INDEX = "index";
-    static final String EXTRA_PHOTO = "photo";
-    static final String CMD_PREV = "prev";
-    static final String CMD_NEXT = "next";
-    static final String CMD_OPEN = "open";
+    static final String ACTION_NEXT = "com.htchome.photos.action.NEXT";
+    static final String ACTION_PREV = "com.htchome.photos.action.PREV";
+    static final String ACTION_OPEN = "com.htchome.photos.action.OPEN";
+    static final String ACTION_TICK = "com.htchome.photos.action.TICK";
 
     @Override
     public void onReceive(Context c, Intent intent) {
-        if (ACTION_TAP.equals(intent.getAction())) {
-            int id = intent.getIntExtra(AppWidgetManager.EXTRA_APPWIDGET_ID, AppWidgetManager.INVALID_APPWIDGET_ID);
-            String cmd = intent.getStringExtra(EXTRA_CMD);
-            int index = intent.getIntExtra(EXTRA_INDEX, -1);
-            if (id == AppWidgetManager.INVALID_APPWIDGET_ID || cmd == null || index < 0) return;
-            AppWidgetManager m = AppWidgetManager.getInstance(c);
-            if (CMD_OPEN.equals(cmd)) {
-                Widgets.openPhoto(c, intent.getLongExtra(EXTRA_PHOTO, -1));   // corners: open it
-            } else if (CMD_PREV.equals(cmd)) {
-                Widgets.showIndex(c, m, id, index - 1);                       // left half: back
-            } else {
-                Widgets.showIndex(c, m, id, index + 1);                       // right half: next
-            }
-            return;
+        String action = intent.getAction();
+        int id = intent.getIntExtra(AppWidgetManager.EXTRA_APPWIDGET_ID, AppWidgetManager.INVALID_APPWIDGET_ID);
+        if (ACTION_NEXT.equals(action) || ACTION_TICK.equals(action)) {
+            if (id != AppWidgetManager.INVALID_APPWIDGET_ID) Widgets.step(c, id, 1);
+        } else if (ACTION_PREV.equals(action)) {
+            if (id != AppWidgetManager.INVALID_APPWIDGET_ID) Widgets.step(c, id, -1);
+        } else if (ACTION_OPEN.equals(action)) {
+            if (id != AppWidgetManager.INVALID_APPWIDGET_ID) Widgets.openCurrent(c, id);
+        } else {
+            super.onReceive(c, intent);
         }
-        super.onReceive(c, intent);
     }
 
     @Override
@@ -46,13 +38,16 @@ public class FrameWidget extends AppWidgetProvider {
     }
 
     @Override
-    public void onAppWidgetOptionsChanged(Context c, AppWidgetManager m, int id, android.os.Bundle options) {
-        // Resized: reload photos at the new size.
+    public void onAppWidgetOptionsChanged(Context c, AppWidgetManager m, int id, Bundle options) {
+        // Resized: redraw with photos decoded at the new size.
         Widgets.update(c, m, id);
     }
 
     @Override
     public void onDeleted(Context c, int[] ids) {
-        for (int id : ids) Prefs.delete(c, id);
+        for (int id : ids) {
+            Widgets.Timer.cancel(c, id);
+            Prefs.delete(c, id);
+        }
     }
 }

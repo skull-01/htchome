@@ -1,0 +1,139 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Photos widget, HTC Home 3.x style: the current photo on top of two tilted prints.
+     The flipper holds two cards (A and B). The app decodes the next photo into the hidden
+     card first and only then flips to it, so there is never a loading screen. -->
+<FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:paddingLeft="10dp"
+    android:paddingTop="12dp"
+    android:paddingRight="10dp"
+    android:paddingBottom="12dp">
+
+    <FrameLayout
+        android:layout_width="match_parent"
+        android:layout_height="match_parent"
+        android:layout_marginLeft="6dp"
+        android:layout_marginTop="2dp"
+        android:layout_marginRight="2dp"
+        android:layout_marginBottom="6dp"
+        android:background="@drawable/photo_card"
+        android:padding="16dp"
+        android:rotation="-5">
+
+        <ImageView
+            android:id="@+id/back2"
+            android:layout_width="match_parent"
+            android:layout_height="match_parent"
+            android:background="#FF303030"
+            android:scaleType="centerCrop" />
+    </FrameLayout>
+
+    <FrameLayout
+        android:layout_width="match_parent"
+        android:layout_height="match_parent"
+        android:layout_marginLeft="2dp"
+        android:layout_marginTop="6dp"
+        android:layout_marginRight="6dp"
+        android:layout_marginBottom="2dp"
+        android:background="@drawable/photo_card"
+        android:padding="16dp"
+        android:rotation="4">
+
+        <ImageView
+            android:id="@+id/back1"
+            android:layout_width="match_parent"
+            android:layout_height="match_parent"
+            android:background="#FF505050"
+            android:scaleType="centerCrop" />
+    </FrameLayout>
+
+    <ViewFlipper
+        android:id="@+id/flipper"
+        android:layout_width="match_parent"
+        android:layout_height="match_parent"
+        android:inAnimation="@anim/photo_in"
+        android:outAnimation="@anim/photo_out">
+
+        <FrameLayout
+            android:layout_width="match_parent"
+            android:layout_height="match_parent"
+            android:background="@drawable/photo_card"
+            android:padding="16dp">
+
+            <ImageView
+                android:id="@+id/photo_a"
+                android:layout_width="match_parent"
+                android:layout_height="match_parent"
+                android:background="#FFF4F4F4"
+                android:scaleType="centerCrop" />
+        </FrameLayout>
+
+        <FrameLayout
+            android:layout_width="match_parent"
+            android:layout_height="match_parent"
+            android:background="@drawable/photo_card"
+            android:padding="16dp">
+
+            <ImageView
+                android:id="@+id/photo_b"
+                android:layout_width="match_parent"
+                android:layout_height="match_parent"
+                android:background="#FFF4F4F4"
+                android:scaleType="centerCrop" />
+        </FrameLayout>
+    </ViewFlipper>
+
+    <!-- Tap areas: left half = back, right half = next. -->
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="match_parent"
+        android:orientation="horizontal">
+
+        <FrameLayout
+            android:id="@+id/tap_prev"
+            android:layout_width="0dp"
+            android:layout_height="match_parent"
+            android:layout_weight="1" />
+
+        <FrameLayout
+            android:id="@+id/tap_next"
+            android:layout_width="0dp"
+            android:layout_height="match_parent"
+            android:layout_weight="1" />
+    </LinearLayout>
+
+    <!-- Invisible spot in the photo's lower-left corner: open the full photo. -->
+    <FrameLayout
+        android:id="@+id/open_left"
+        android:layout_width="40dp"
+        android:layout_height="40dp"
+        android:layout_gravity="bottom|start"
+        android:layout_marginLeft="26dp"
+        android:layout_marginBottom="28dp"
+        android:contentDescription="Open photo" />
+
+    <!-- Small button in the photo's lower-right corner: open the full photo. -->
+    <ImageView
+        android:id="@+id/open_right"
+        android:layout_width="28dp"
+        android:layout_height="28dp"
+        android:layout_gravity="bottom|end"
+        android:layout_marginRight="32dp"
+        android:layout_marginBottom="34dp"
+        android:alpha="0.5"
+        android:contentDescription="Open photo"
+        android:src="@drawable/ic_open_photo" />
+
+    <TextView
+        android:id="@+id/empty"
+        android:layout_width="match_parent"
+        android:layout_height="match_parent"
+        android:background="@drawable/photo_card"
+        android:gravity="center"
+        android:padding="20dp"
+        android:text="@string/empty"
+        android:textColor="#FF555555"
+        android:textSize="14sp"
+        android:visibility="gone" />
+</FrameLayout>

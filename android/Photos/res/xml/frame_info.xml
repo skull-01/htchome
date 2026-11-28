@@ -2,7 +2,7 @@
 <appwidget-provider xmlns:android="http://schemas.android.com/apk/res/android"
     android:configure="com.htchome.photos.ConfigActivity"
     android:description="@string/frame_desc"
-    android:initialLayout="@layout/widget_frame_10"
+    android:initialLayout="@layout/widget_frame"
     android:minWidth="250dp"
     android:minHeight="400dp"
     android:minResizeWidth="110dp"

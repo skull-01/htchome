@@ -3,8 +3,9 @@
 An Android home-screen widget port of the **Photos** widget from HTC Home 3.x
 (`v3/Widgets/Photos`): your pictures shown as a pile of analog photo prints.
 
-- **Photos** (4×5 by default, resizable): the current photo on top of two tilted prints. When it
-  changes, the top photo slides up and fades out while the next one turns in from 10°,
+- **Photos** (4×5 by default, resizable): the current photo on top of two tilted prints. The next
+  photo is prepared first and only then shown: the top photo slides up and fades out while the
+  next one turns in from 10°, so there's never a loading screen,
   like `StackControl.xaml`'s `TopPhotoAnimForward` / `BottomPhotoAnimForward`.
   Tap the right half for the next photo and the left half to go back; tap the small button in the photo's lower-right
   corner (or the invisible spot in the lower-left corner) to open it in your gallery.

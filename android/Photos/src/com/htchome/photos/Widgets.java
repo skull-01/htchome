@@ -1,5 +1,6 @@
 package com.htchome.photos;
 
+import android.app.AlarmManager;
 import android.app.PendingIntent;
 import android.appwidget.AppWidgetManager;
 import android.appwidget.AppWidgetProviderInfo;
@@ -24,31 +25,143 @@ final class Widgets {
                 && info.provider.getClassName().endsWith(".StackWidget");
     }
 
-    /**
-     * Shows the photo at {@code index} (wrapping around), with the normal change animation.
-     * The tapped card tells us its own index, so this is exact even if the slideshow was paused.
-     * (One UI re-applies the merged views, so a relative showNext() would only work once.)
-     */
-    static void showIndex(Context c, AppWidgetManager m, int id, int index) {
-        int count = Prefs.count(c, id);
-        if (count < 2) return;
-        int pos = ((index % count) + count) % count;
-        RemoteViews rv = new RemoteViews(c.getPackageName(), frameLayout(Prefs.interval(c, id)));
-        rv.setDisplayedChild(R.id.flipper, pos);
-        m.partiallyUpdateAppWidget(id, rv);
+    // ---------------------------------------------------------------- Photos widget
+
+    private static Uri photoUri(long photoId) {
+        return ContentUris.withAppendedId(Photos.IMAGES, photoId);
     }
 
-    /** Opens a photo in the default gallery app. */
-    static void openPhoto(Context c, long photoId) {
-        Uri uri = ContentUris.withAppendedId(Photos.IMAGES, photoId);
+    /**
+     * Shows photo {@code index} (wrapping around). The photo is decoded first, while the current
+     * one stays on screen, then put into the hidden card and flipped to with the HTC Home
+     * animation, so there is never a loading screen. Also restarts the timer.
+     */
+    static void show(Context c, AppWidgetManager m, int id, int index) {
+        long[] order = Prefs.order(c, id);
+        if (order.length == 0) return;
+        int pos = ((index % order.length) + order.length) % order.length;
+        int[] box = photoBox(c, id);
+        Bitmap b = PhotoCache.get(c, photoUri(order[pos]), box[0], box[1]);
+        if (b == null) return;
+
+        int slot = 1 - Prefs.slot(c, id);
+        RemoteViews rv = new RemoteViews(c.getPackageName(), R.layout.widget_frame);
+        rv.setImageViewBitmap(slot == 0 ? R.id.photo_a : R.id.photo_b, b);
+        rv.setDisplayedChild(R.id.flipper, slot);
+        m.partiallyUpdateAppWidget(id, rv);
+        Prefs.saveShown(c, id, pos, slot);
+
+        preloadAround(c, id, order, pos, box);
+        Timer.schedule(c, id);
+    }
+
+    static void step(Context c, int id, int by) {
+        show(c, AppWidgetManager.getInstance(c), id, Prefs.index(c, id) + by);
+    }
+
+    private static void preloadAround(Context c, int id, long[] order, int pos, int[] box) {
+        if (order.length < 2) return;
+        PhotoCache.preload(c, photoUri(order[(pos + 1) % order.length]), box[0], box[1]);
+        PhotoCache.preload(c, photoUri(order[(pos - 1 + order.length) % order.length]), box[0], box[1]);
+    }
+
+    /** Opens the photo the Photos widget is showing in the default gallery app. */
+    static void openCurrent(Context c, int id) {
+        long[] order = Prefs.order(c, id);
+        if (order.length == 0) return;
+        int pos = Math.min(Prefs.index(c, id), order.length - 1);
         Intent view = new Intent(Intent.ACTION_VIEW)
-                .setDataAndType(uri, "image/*")
+                .setDataAndType(photoUri(order[pos]), "image/*")
                 .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_GRANT_READ_URI_PERMISSION);
         try {
             c.startActivity(view);
         } catch (RuntimeException ignored) {
             // no gallery app, or the launch was blocked
         }
+    }
+
+    private static PendingIntent tap(Context c, int id, String action, int requestBase) {
+        Intent i = new Intent(c, FrameWidget.class).setAction(action)
+                .putExtra(AppWidgetManager.EXTRA_APPWIDGET_ID, id);
+        return PendingIntent.getBroadcast(c, requestBase + id, i,
+                PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE);
+    }
+
+    /** Full redraw of a Photos widget: reloads the photo list and shows the current photo. */
+    private static void updateFrame(Context c, AppWidgetManager m, int id) {
+        List<Photos.Item> items = Photos.load(c, Prefs.bucket(c, id), Prefs.shuffle(c, id), 10000);
+        long[] ids = new long[items.size()];
+        for (int i = 0; i < ids.length; i++) ids[i] = ContentUris.parseId(items.get(i).uri);
+        // Keep showing the same photo across a reload if it's still in the list.
+        long[] old = Prefs.order(c, id);
+        int oldIndex = Prefs.index(c, id);
+        int index = 0;
+        if (oldIndex < old.length) {
+            for (int i = 0; i < ids.length; i++) if (ids[i] == old[oldIndex]) { index = i; break; }
+        }
+        Prefs.saveOrder(c, id, ids);
+
+        RemoteViews rv = new RemoteViews(c.getPackageName(), R.layout.widget_frame);
+        rv.setOnClickPendingIntent(R.id.tap_prev, tap(c, id, FrameWidget.ACTION_PREV, 300000));
+        rv.setOnClickPendingIntent(R.id.tap_next, tap(c, id, FrameWidget.ACTION_NEXT, 0));
+        PendingIntent open = tap(c, id, FrameWidget.ACTION_OPEN, 200000);
+        rv.setOnClickPendingIntent(R.id.open_left, open);
+        rv.setOnClickPendingIntent(R.id.open_right, open);
+        rv.setOnClickPendingIntent(R.id.empty, configIntent(c, id));
+
+        if (ids.length == 0) {
+            rv.setViewVisibility(R.id.empty, android.view.View.VISIBLE);
+            m.updateAppWidget(id, rv);
+            Timer.cancel(c, id);
+            return;
+        }
+        rv.setViewVisibility(R.id.empty, android.view.View.GONE);
+
+        // Two random photos for the tilted cards behind (HTC Home 3.x look); mostly hidden, so small.
+        List<Photos.Item> backs = Photos.load(c, Prefs.bucket(c, id), true, 2);
+        int[] views = {R.id.back1, R.id.back2};
+        for (int i = 0; i < views.length && i < backs.size(); i++) {
+            Bitmap b = Photos.thumb(c, backs.get(i).uri, 360);
+            if (b != null) rv.setImageViewBitmap(views[i], b);
+        }
+
+        int[] box = photoBox(c, id);
+        Bitmap b = PhotoCache.get(c, photoUri(ids[index]), box[0], box[1]);
+        if (b != null) rv.setImageViewBitmap(R.id.photo_a, b);
+        rv.setDisplayedChild(R.id.flipper, 0);
+        m.updateAppWidget(id, rv);
+        Prefs.saveShown(c, id, index, 0);
+
+        preloadAround(c, id, ids, index, box);
+        Timer.schedule(c, id);
+    }
+
+    // ---------------------------------------------------------------- Photo stack widget
+
+    private static void updateStack(Context c, AppWidgetManager m, int id) {
+        RemoteViews rv = new RemoteViews(c.getPackageName(), R.layout.widget_stack);
+        Intent svc = new Intent(c, PhotoService.class);
+        svc.putExtra(AppWidgetManager.EXTRA_APPWIDGET_ID, id);
+        // A distinct data URI per widget + settings version, so each gets its own factory.
+        svc.setData(Uri.parse("photowidget://widget/" + id + "/" + Prefs.version(c, id)));
+        rv.setRemoteAdapter(R.id.stack, svc);
+        rv.setEmptyView(R.id.stack, R.id.empty);
+        // Tapping a photo opens it in the gallery; the item fills in the photo URI.
+        rv.setPendingIntentTemplate(R.id.stack, PendingIntent.getActivity(c, id, new Intent(Intent.ACTION_VIEW),
+                PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_MUTABLE));
+        rv.setOnClickPendingIntent(R.id.empty, configIntent(c, id));
+        m.updateAppWidget(id, rv);
+        m.notifyAppWidgetViewDataChanged(id, R.id.stack);
+    }
+
+    // ---------------------------------------------------------------- shared
+
+    private static PendingIntent configIntent(Context c, int id) {
+        Intent cfg = new Intent(c, ConfigActivity.class)
+                .putExtra(AppWidgetManager.EXTRA_APPWIDGET_ID, id)
+                .setData(Uri.parse("photowidget://config/" + id));
+        return PendingIntent.getActivity(c, 100000 + id, cfg,
+                PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE);
     }
 
     /**
@@ -66,76 +179,48 @@ final class Widgets {
         // columns), and a photo that's a touch bigger than its view is scaled down, never up.
         int w = Math.round((wdp - 2 * (10 + 16)) * d * 1.05f);
         int h = Math.round((hdp - 2 * (12 + 16)) * d * 1.05f);
-        // Keep each photo under ~8 MB (2 MP at 32-bit colour) for the transfer to the launcher.
-        float cap = (float) Math.sqrt(2_000_000f / Math.max(1, (long) w * h));
+        // Two full photos (cards A and B) must fit the launcher's widget bitmap limit
+        // (1.5 x screen), so keep each under ~1.6 MP (~6.4 MB at 32-bit colour).
+        float cap = (float) Math.sqrt(1_600_000f / Math.max(1, (long) w * h));
         if (cap < 1f) { w = Math.round(w * cap); h = Math.round(h * cap); }
         return new int[]{Math.max(200, w), Math.max(200, h)};
     }
 
-    private static int frameLayout(int seconds) {
-        switch (seconds) {
-            case 5: return R.layout.widget_frame_5;
-            case 30: return R.layout.widget_frame_30;
-            case 60: return R.layout.widget_frame_60;
-            default: return R.layout.widget_frame_10;
-        }
-    }
-
     static void update(Context c, AppWidgetManager m, int id) {
-        boolean stack = isStack(m, id);
-        int layout = stack ? R.layout.widget_stack : frameLayout(Prefs.interval(c, id));
-        int list = stack ? R.id.stack : R.id.flipper;
-
-        RemoteViews rv = new RemoteViews(c.getPackageName(), layout);
-
-        Intent svc = new Intent(c, PhotoService.class);
-        svc.putExtra(AppWidgetManager.EXTRA_APPWIDGET_ID, id);
-        // A distinct data URI per widget + settings version, so each gets its own factory.
-        svc.setData(Uri.parse("photowidget://widget/" + id + "/" + Prefs.version(c, id)));
-        rv.setRemoteAdapter(list, svc);
-        rv.setEmptyView(list, R.id.empty);
-
-        if (!stack) {
-            // Two random photos for the tilted cards behind the current one (HTC Home 3.x look).
-            List<Photos.Item> backs = Photos.load(c, Prefs.bucket(c, id), true, 2);
-            int[] views = {R.id.back1, R.id.back2};
-            for (int i = 0; i < views.length && i < backs.size(); i++) {
-                Bitmap b = Photos.thumb(c, backs.get(i).uri, 480);
-                if (b != null) rv.setImageViewBitmap(views[i], b);
-            }
-        }
-
-        PendingIntent tpl;
-        if (stack) {
-            // Photo stack: tapping a photo opens it in the gallery; the item fills in the photo URI.
-            tpl = PendingIntent.getActivity(c, id, new Intent(Intent.ACTION_VIEW),
-                    PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_MUTABLE);
-        } else {
-            // Photos: each card's tap areas fill in what to do (back / next / open) and which
-            // photo they're on; FrameWidget handles the broadcast.
-            Intent tap = new Intent(c, FrameWidget.class)
-                    .setAction(FrameWidget.ACTION_TAP)
-                    .putExtra(AppWidgetManager.EXTRA_APPWIDGET_ID, id);
-            tpl = PendingIntent.getBroadcast(c, id, tap,
-                    PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_MUTABLE);
-        }
-        rv.setPendingIntentTemplate(list, tpl);
-
-        // Tapping the empty frame opens the settings.
-        Intent cfg = new Intent(c, ConfigActivity.class)
-                .putExtra(AppWidgetManager.EXTRA_APPWIDGET_ID, id)
-                .setData(Uri.parse("photowidget://config/" + id));
-        rv.setOnClickPendingIntent(R.id.empty, PendingIntent.getActivity(c, 100000 + id, cfg,
-                PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE));
-
-        m.updateAppWidget(id, rv);
-        m.notifyAppWidgetViewDataChanged(id, list);
+        if (isStack(m, id)) updateStack(c, m, id);
+        else updateFrame(c, m, id);
     }
 
     static void updateAll(Context c) {
         AppWidgetManager m = AppWidgetManager.getInstance(c);
         for (Class<?> k : new Class<?>[]{FrameWidget.class, StackWidget.class}) {
             for (int id : m.getAppWidgetIds(new ComponentName(c, k))) update(c, m, id);
+        }
+    }
+
+    // ---------------------------------------------------------------- timer
+
+    /** The Photos widget's slideshow timer: a non-waking exact alarm per widget. */
+    static final class Timer {
+        private Timer() {}
+
+        private static PendingIntent intent(Context c, int id) {
+            Intent i = new Intent(c, FrameWidget.class).setAction(FrameWidget.ACTION_TICK)
+                    .putExtra(AppWidgetManager.EXTRA_APPWIDGET_ID, id);
+            return PendingIntent.getBroadcast(c, 400000 + id, i,
+                    PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE);
+        }
+
+        static void schedule(Context c, int id) {
+            AlarmManager am = c.getSystemService(AlarmManager.class);
+            long at = System.currentTimeMillis() + Prefs.interval(c, id) * 1000L;
+            // RTC (not RTC_WAKEUP): never wakes the phone; while it sleeps the photo just waits.
+            if (am.canScheduleExactAlarms()) am.setExact(AlarmManager.RTC, at, intent(c, id));
+            else am.set(AlarmManager.RTC, at, intent(c, id));
+        }
+
+        static void cancel(Context c, int id) {
+            c.getSystemService(AlarmManager.class).cancel(intent(c, id));
         }
     }
 }

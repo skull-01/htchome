@@ -1,5 +1,3 @@
 out/
-# generated from templates/widget_frame.xml by build.ps1
-res/layout/widget_frame_*.xml
 *.jks
 *.keystore

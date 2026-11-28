@@ -3,6 +3,8 @@
     package="com.htchome.photos">
 
     <uses-permission android:name="android.permission.READ_EXTERNAL_STORAGE" />
+    <!-- the Photos slideshow timer (a non-waking exact alarm) -->
+    <uses-permission android:name="android.permission.SCHEDULE_EXACT_ALARM" />
 
     <application
         android:allowBackup="false"
