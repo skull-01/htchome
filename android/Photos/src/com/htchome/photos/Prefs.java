@@ -39,11 +39,30 @@ final class Prefs {
         sp(c).edit().putInt("pos_" + id, pos).putLong("posTime_" + id, time).apply();
     }
 
+    /** MediaStore ids of the photos in the order the widget is showing them (shuffle included). */
+    static long[] order(Context c, int id) {
+        String s = sp(c).getString("order_" + id, "");
+        if (s.length() == 0) return new long[0];
+        String[] parts = s.split(",");
+        long[] out = new long[parts.length];
+        for (int i = 0; i < parts.length; i++) out[i] = Long.parseLong(parts[i]);
+        return out;
+    }
+
+    static void saveOrder(Context c, int id, long[] ids) {
+        StringBuilder sb = new StringBuilder();
+        for (int i = 0; i < ids.length; i++) {
+            if (i > 0) sb.append(',');
+            sb.append(ids[i]);
+        }
+        sp(c).edit().putString("order_" + id, sb.toString()).apply();
+    }
+
     static void delete(Context c, int id) {
         sp(c).edit()
                 .remove("bucket_" + id).remove("bucketName_" + id).remove("interval_" + id)
                 .remove("shuffle_" + id).remove("version_" + id)
-                .remove("pos_" + id).remove("posTime_" + id)
+                .remove("pos_" + id).remove("posTime_" + id).remove("order_" + id)
                 .apply();
     }
 }

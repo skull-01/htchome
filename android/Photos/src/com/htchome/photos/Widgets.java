@@ -4,6 +4,7 @@ import android.app.PendingIntent;
 import android.appwidget.AppWidgetManager;
 import android.appwidget.AppWidgetProviderInfo;
 import android.content.ComponentName;
+import android.content.ContentUris;
 import android.content.Context;
 import android.content.Intent;
 import android.graphics.Bitmap;
@@ -23,23 +24,43 @@ final class Widgets {
                 && info.provider.getClassName().endsWith(".StackWidget");
     }
 
+    /**
+     * Index of the photo the flipper is showing. The flipper keeps its own timer
+     * (setDisplayedChild doesn't reset it), so it is at taps + time since drawn / interval.
+     */
+    private static int currentIndex(Context c, int id, int count) {
+        long start = Prefs.positionTime(c, id);
+        long timerFlips = Math.max(0, (System.currentTimeMillis() - start) / (Prefs.interval(c, id) * 1000L));
+        return (int) ((Prefs.position(c, id) + timerFlips) % count);
+    }
+
     /** Shows the next photo in a Photos widget, with its normal change animation. */
     static void showNext(Context c, AppWidgetManager m, int id) {
         // One UI's widget host re-applies the merged views, so a relative showNext() only works once.
-        // Instead jump to an absolute position: where the slideshow should be by now, plus one.
-        int count = Photos.load(c, Prefs.bucket(c, id), false, PhotoService.Factory.MAX_PHOTOS).size();
+        // Instead jump to an absolute position: the current photo plus one.
+        int count = Prefs.order(c, id).length;
         if (count < 2) return;
-        // The flipper keeps its own timer (setDisplayedChild doesn't reset it), so it is at
-        // taps + (time since the widget was drawn / interval). One more tap = one further.
-        long start = Prefs.positionTime(c, id);
-        int taps = Prefs.position(c, id) + 1;
-        long timerFlips = Math.max(0, (System.currentTimeMillis() - start) / (Prefs.interval(c, id) * 1000L));
-        int pos = (int) ((taps + timerFlips) % count);
-        Prefs.savePosition(c, id, taps, start);
+        Prefs.savePosition(c, id, Prefs.position(c, id) + 1, Prefs.positionTime(c, id));
+        int pos = currentIndex(c, id, count);
 
         RemoteViews rv = new RemoteViews(c.getPackageName(), frameLayout(Prefs.interval(c, id)));
         rv.setDisplayedChild(R.id.flipper, pos);
         m.partiallyUpdateAppWidget(id, rv);
+    }
+
+    /** Opens the photo the Photos widget is showing in the default gallery app. */
+    static void openCurrent(Context c, int id) {
+        long[] order = Prefs.order(c, id);
+        if (order.length == 0) return;
+        Uri uri = ContentUris.withAppendedId(Photos.IMAGES, order[currentIndex(c, id, order.length)]);
+        Intent view = new Intent(Intent.ACTION_VIEW)
+                .setDataAndType(uri, "image/*")
+                .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_GRANT_READ_URI_PERMISSION);
+        try {
+            c.startActivity(view);
+        } catch (RuntimeException ignored) {
+            // no gallery app, or the launch was blocked
+        }
     }
 
     /**

@@ -1,6 +1,7 @@
 package com.htchome.photos;
 
 import android.appwidget.AppWidgetManager;
+import android.content.ContentUris;
 import android.content.Context;
 import android.content.Intent;
 import android.graphics.Bitmap;
@@ -36,6 +37,10 @@ public class PhotoService extends RemoteViewsService {
         @Override
         public void onDataSetChanged() {
             items = Photos.load(c, Prefs.bucket(c, id), Prefs.shuffle(c, id), MAX_PHOTOS);
+            // Remember the order so a double-tap can open the exact photo being shown.
+            long[] ids = new long[items.size()];
+            for (int i = 0; i < ids.length; i++) ids[i] = ContentUris.parseId(items.get(i).uri);
+            Prefs.saveOrder(c, id, ids);
             if (Widgets.isStack(AppWidgetManager.getInstance(c), id)) {
                 int[] b = Widgets.photoBox(c, id);
                 int side = Math.min(b[0], b[1]);
