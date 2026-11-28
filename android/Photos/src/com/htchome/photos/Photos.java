@@ -6,6 +6,7 @@ import android.content.Context;
 import android.content.pm.PackageManager;
 import android.database.Cursor;
 import android.graphics.Bitmap;
+import android.graphics.ImageDecoder;
 import android.net.Uri;
 import android.provider.MediaStore;
 import android.util.Size;
@@ -133,9 +134,10 @@ final class Photos {
      */
     static Bitmap cover(Context c, Uri uri, int boxW, int boxH) {
         try {
-            // Decode generously (fits inside the request box), then scale down to cover exactly.
-            int req = Math.min(2 * Math.max(boxW, boxH), 2800);
-            Bitmap b = c.getContentResolver().loadThumbnail(uri, new Size(req, req), null);
+            // Decode from the original file (not MediaStore's small cached thumbnail, which got
+            // enlarged and looked soft), already scaled down close to the size we need.
+            ImageDecoder.Source src = ImageDecoder.createSource(c.getContentResolver(), uri);
+            Bitmap b = ImageDecoder.decodeBitmap(src, new CoverSizer(boxW, boxH));
             int w = b.getWidth(), h = b.getHeight();
             float s = Math.max(boxW / (float) w, boxH / (float) h);
             if (s < 1f) {
@@ -157,6 +159,30 @@ final class Photos {
             return b;
         } catch (Exception e) {
             return null;
+        }
+    }
+
+    /**
+     * Tells ImageDecoder to decode at a size that still covers the box in either orientation
+     * (EXIF rotation is applied by the decoder), in software memory so it can be sent to the
+     * launcher. The exact cover scale and crop happen afterwards with filtering.
+     */
+    private static final class CoverSizer implements ImageDecoder.OnHeaderDecodedListener {
+        private final int boxW, boxH;
+
+        CoverSizer(int boxW, int boxH) {
+            this.boxW = boxW;
+            this.boxH = boxH;
+        }
+
+        @Override
+        public void onHeaderDecoded(ImageDecoder decoder, ImageDecoder.ImageInfo info, ImageDecoder.Source source) {
+            decoder.setAllocator(ImageDecoder.ALLOCATOR_SOFTWARE);
+            int w = info.getSize().getWidth(), h = info.getSize().getHeight();
+            if (w <= 0 || h <= 0) return;
+            float s = Math.max(Math.max(boxW / (float) w, boxH / (float) h),
+                    Math.max(boxW / (float) h, boxH / (float) w));
+            if (s < 1f) decoder.setTargetSize(Math.max(1, Math.round(w * s)), Math.max(1, Math.round(h * s)));
         }
     }
 }

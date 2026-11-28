@@ -62,8 +62,10 @@ final class Widgets {
         int hdp = o.getInt(AppWidgetManager.OPTION_APPWIDGET_MAX_HEIGHT, 0);
         if (wdp <= 0 || hdp <= 0) { wdp = 360; hdp = 600; }
         float d = c.getResources().getDisplayMetrics().density;
-        int w = Math.round((wdp - 2 * (10 + 16)) * d);
-        int h = Math.round((hdp - 2 * (12 + 16)) * d);
+        // +5%: One UI reports a slightly smaller size than it draws (373 dp vs ~382 dp wide at 4
+        // columns), and a photo that's a touch bigger than its view is scaled down, never up.
+        int w = Math.round((wdp - 2 * (10 + 16)) * d * 1.05f);
+        int h = Math.round((hdp - 2 * (12 + 16)) * d * 1.05f);
         // Keep each photo under ~8 MB (2 MP at 32-bit colour) for the transfer to the launcher.
         float cap = (float) Math.sqrt(2_000_000f / Math.max(1, (long) w * h));
         if (cap < 1f) { w = Math.round(w * cap); h = Math.round(h * cap); }
