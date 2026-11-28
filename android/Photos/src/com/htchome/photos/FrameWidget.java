@@ -4,38 +4,26 @@ import android.appwidget.AppWidgetManager;
 import android.appwidget.AppWidgetProvider;
 import android.content.Context;
 import android.content.Intent;
-import android.os.SystemClock;
 
 /**
  * Photos: a pile of prints that changes on a timer.
- * Tap = next photo; double-tap = open the photo being shown in the gallery.
+ * Tap = next photo; the corner button opens the photo being shown in the gallery.
  */
 public class FrameWidget extends AppWidgetProvider {
     static final String ACTION_NEXT = "com.htchome.photos.action.NEXT";
 
-    /** A second tap within this time of the first makes a double-tap. */
-    private static final long DOUBLE_TAP_MS = 400;
-    private static int lastTapId = AppWidgetManager.INVALID_APPWIDGET_ID;
-    private static long lastTapAt;
+    static final String ACTION_OPEN = "com.htchome.photos.action.OPEN";
 
     @Override
     public void onReceive(Context c, Intent intent) {
-        if (ACTION_NEXT.equals(intent.getAction())) {
+        String action = intent.getAction();
+        if (ACTION_NEXT.equals(action) || ACTION_OPEN.equals(action)) {
             int id = intent.getIntExtra(AppWidgetManager.EXTRA_APPWIDGET_ID, AppWidgetManager.INVALID_APPWIDGET_ID);
             if (id == AppWidgetManager.INVALID_APPWIDGET_ID) return;
-            AppWidgetManager m = AppWidgetManager.getInstance(c);
-            long now = SystemClock.uptimeMillis();
-            if (lastTapId == id && now - lastTapAt < DOUBLE_TAP_MS) {
-                // Double-tap: the first tap already moved on, so step back to the photo that
-                // was tapped and open it in the gallery (which covers the widget anyway).
-                lastTapId = AppWidgetManager.INVALID_APPWIDGET_ID;
-                Widgets.showPrevious(c, m, id);
-                Widgets.openCurrent(c, id);
+            if (ACTION_OPEN.equals(action)) {
+                Widgets.openCurrent(c, id);   // corner button: open the full photo
             } else {
-                // Single tap: change the photo right away, no waiting.
-                lastTapId = id;
-                lastTapAt = now;
-                Widgets.showNext(c, m, id);
+                Widgets.showNext(c, AppWidgetManager.getInstance(c), id);   // tap: next photo, instantly
             }
             return;
         }

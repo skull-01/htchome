@@ -6,7 +6,8 @@ An Android home-screen widget port of the **Photos** widget from HTC Home 3.x
 - **Photos** (4×5 by default, resizable): the current photo on top of two tilted prints. When it
   changes, the top photo slides up and fades out while the next one turns in from 10°,
   like `StackControl.xaml`'s `TopPhotoAnimForward` / `BottomPhotoAnimForward`.
-  Tap the widget to go to the next photo; double-tap to open the photo in your gallery.
+  Tap the widget to go to the next photo; tap the small button in the photo's lower-right
+  corner to open it in your gallery.
 - **Photo stack** (2×2, resizable): a swipeable stack of the same cards.
 - The card is `PhotoControl.xaml` redrawn as an Android drawable: soft shadow, a
   #dedede/#f8f8f8 gradient border with a white edge, and a white mat with a #9f9f9f line.
