@@ -63,7 +63,14 @@ final class Photos {
         };
         String sel = null;
         String[] args = null;
-        if (bucket != null && bucket.length() > 0) {
+        if (bucket != null && bucket.startsWith(FOLDER)) {
+            // A folder and everything in its sub-folders.
+            String path = bucket.substring(FOLDER.length())
+                    .replace("\\", "\\\\").replace("%", "\\%").replace("_", "\\_");
+            sel = MediaStore.Images.Media.RELATIVE_PATH + " LIKE ? ESCAPE '\\'";
+            args = new String[]{path + "%"};
+        } else if (bucket != null && bucket.length() > 0) {
+            // Settings saved by older versions: a single MediaStore album (bucket).
             sel = MediaStore.Images.Media.BUCKET_ID + "=?";
             args = new String[]{bucket};
         }
@@ -88,24 +95,38 @@ final class Photos {
         return out;
     }
 
-    /** All albums with photo counts, ordered by most recent photo. */
+    /** Album ids that start with this are a folder path (photos in it and its sub-folders). */
+    static final String FOLDER = "path:";
+
+    /**
+     * Every folder that holds photos, directly or in a sub-folder, with the number of photos
+     * it holds in total, in folder order (a folder comes right before its sub-folders). So a
+     * folder of year/month sub-folders can be chosen as one album.
+     */
     static List<Album> albums(Context c) {
-        Map<String, Album> map = new LinkedHashMap<>();
+        Map<String, Album> map = new java.util.TreeMap<>(String.CASE_INSENSITIVE_ORDER);
         if (!canRead(c)) return new ArrayList<>();
-        String[] proj = {MediaStore.Images.Media.BUCKET_ID, MediaStore.Images.Media.BUCKET_DISPLAY_NAME};
-        try (Cursor cur = c.getContentResolver().query(IMAGES, proj, null, null,
-                MediaStore.Images.Media.DATE_ADDED + " DESC")) {
+        String[] proj = {MediaStore.Images.Media.RELATIVE_PATH};
+        try (Cursor cur = c.getContentResolver().query(IMAGES, proj, null, null, null)) {
             if (cur != null) {
                 while (cur.moveToNext()) {
-                    String id = cur.getString(0);
-                    if (id == null) continue;
-                    Album a = map.get(id);
-                    if (a == null) {
-                        String name = cur.isNull(1) ? "(no name)" : cur.getString(1);
-                        a = new Album(id, name);
-                        map.put(id, a);
+                    String path = cur.isNull(0) ? "" : cur.getString(0);
+                    // "Pictures/Models/2021/2021-10/" counts for Pictures, Pictures/Models, ...
+                    int end = path.indexOf('/');
+                    while (end > 0) {
+                        String folder = path.substring(0, end + 1);
+                        Album a = map.get(folder);
+                        if (a == null) {
+                            String[] parts = folder.split("/");
+                            StringBuilder name = new StringBuilder();
+                            for (int i = 1; i < parts.length; i++) name.append("      ");
+                            name.append(parts[parts.length - 1]);
+                            a = new Album(FOLDER + folder, name.toString());
+                            map.put(folder, a);
+                        }
+                        a.count++;
+                        end = path.indexOf('/', end + 1);
                     }
-                    a.count++;
                 }
             }
         } catch (RuntimeException ignored) {

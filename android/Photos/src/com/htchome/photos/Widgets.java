@@ -31,47 +31,85 @@ final class Widgets {
         return ContentUris.withAppendedId(Photos.IMAGES, photoId);
     }
 
+    /** How many unreadable photos in a row to skip before giving up on this step. */
+    private static final int MAX_SKIP = 25;
+
     /**
-     * Shows photo {@code index} (wrapping around). The photo is decoded first, while the current
-     * one stays on screen, then put into the hidden card and flipped to with the HTC Home
-     * animation, so there is never a loading screen. Also restarts the timer.
+     * Moves {@code by} photos (+1 = next, -1 = back), wrapping around at either end so the
+     * slideshow loops forever. The photo is decoded first, while the current one stays on
+     * screen, then put into the hidden card and slid to, so there is never a loading screen.
+     * Photos that can't be decoded are skipped. Always restarts the timer.
      */
-    static void show(Context c, AppWidgetManager m, int id, int index) {
+    static void show(Context c, AppWidgetManager m, int id, int index, int dir) {
         long[] order = Prefs.order(c, id);
         if (order.length == 0) return;
-        int pos = ((index % order.length) + order.length) % order.length;
-        int[] box = photoBox(c, id);
-        Bitmap next = PhotoCache.get(c, photoUri(order[pos]), box[0], box[1]);
-        if (next == null) return;
-
-        int curPos = Math.min(Prefs.index(c, id), order.length - 1);
-        int curSlot = Prefs.slot(c, id);
-        Bitmap cur = PhotoCache.get(c, photoUri(order[curPos]), box[0], box[1]);
-        int slot = 1 - curSlot;
-
-        // A complete update each time (not a partial one): One UI keeps merging partial updates,
-        // so the bitmaps piled up until the update was refused for exceeding the widget bitmap
-        // limit. Card A/B: the photo on screen stays where it is, the new one goes into the other
-        // card, and switching the displayed card plays the HTC Home animation.
-        RemoteViews rv = frame(c, id, order, pos);
-        if (cur != null) rv.setImageViewBitmap(curSlot == 0 ? R.id.photo_a : R.id.photo_b, cur);
-        rv.setImageViewBitmap(slot == 0 ? R.id.photo_a : R.id.photo_b, next);
-        rv.setDisplayedChild(R.id.flipper, slot);
         try {
-            m.updateAppWidget(id, rv);
-        } catch (IllegalArgumentException tooBig) {
-            // Over the widget bitmap limit after all: send just the new photo (no animation)
-            // rather than crashing, which would leave the widget unresponsive.
-            RemoteViews small = frame(c, id, order, pos);
-            small.setImageViewBitmap(slot == 0 ? R.id.photo_a : R.id.photo_b, next);
-            small.setDisplayedChild(R.id.flipper, slot);
-            m.updateAppWidget(id, small);
-        }
-        Prefs.saveShown(c, id, pos, slot);
+            int[] box = photoBox(c, id);
+            int step = dir < 0 ? -1 : 1;
+            int pos = wrap(index, order.length);
+            Bitmap next = PhotoCache.get(c, photoUri(order[pos]), box[0], box[1]);
+            // A file that won't decode (deleted, damaged, unsupported) must not stop the
+            // slideshow or leave taps stuck on it: carry on to the next readable one.
+            for (int tries = 1; next == null && tries < Math.min(MAX_SKIP, order.length); tries++) {
+                android.util.Log.w(TAG, "skipping unreadable photo " + order[pos]);
+                pos = wrap(pos + step, order.length);
+                next = PhotoCache.get(c, photoUri(order[pos]), box[0], box[1]);
+            }
+            if (next == null) return;
 
-        preloadAround(c, id, order, pos, box);
-        Timer.schedule(c, id);
+            int curPos = Math.min(Prefs.index(c, id), order.length - 1);
+            int curSlot = Prefs.slot(c, id);
+            Bitmap cur = PhotoCache.get(c, photoUri(order[curPos]), box[0], box[1]);
+            int slot = 1 - curSlot;
+
+            // A complete update each time (not a partial one): One UI keeps merging partial
+            // updates, so the bitmaps piled up until the update was refused for exceeding the
+            // widget bitmap limit. Card A/B: the photo on screen stays where it is, the new one
+            // goes into the other card, and switching the displayed card slides between them.
+            RemoteViews rv = frame(c, id, order, pos);
+            if (cur != null) setCard(rv, curSlot, cur);
+            setCard(rv, slot, next);
+            showCard(rv, slot, step);
+            try {
+                m.updateAppWidget(id, rv);
+            } catch (IllegalArgumentException tooBig) {
+                // Over the widget bitmap limit after all: send just the new photo (no animation)
+                // rather than crashing, which would leave the widget unresponsive.
+                RemoteViews small = frame(c, id, order, pos);
+                setCard(small, slot, next);
+                showCard(small, slot, step);
+                m.updateAppWidget(id, small);
+            }
+            Prefs.saveShown(c, id, pos, slot);
+            preloadAround(c, id, order, pos, box);
+        } finally {
+            Timer.schedule(c, id);
+        }
     }
+
+    private static int wrap(int i, int n) {
+        return ((i % n) + n) % n;
+    }
+
+    /** Puts a photo into card A or B of both flippers (same Bitmap, so it's only sent once). */
+    private static void setCard(RemoteViews rv, int slot, Bitmap b) {
+        rv.setImageViewBitmap(slot == 0 ? R.id.photo_a : R.id.photo_b, b);
+        rv.setImageViewBitmap(slot == 0 ? R.id.photo_a_back : R.id.photo_b_back, b);
+    }
+
+    /**
+     * Shows card {@code slot}. Both flippers switch card together so they stay in step; only
+     * the visible one animates: the forward one slides the new photo in from the right, the
+     * back one from the left.
+     */
+    private static void showCard(RemoteViews rv, int slot, int dir) {
+        rv.setViewVisibility(R.id.flipper, dir < 0 ? android.view.View.GONE : android.view.View.VISIBLE);
+        rv.setViewVisibility(R.id.flipper_back, dir < 0 ? android.view.View.VISIBLE : android.view.View.GONE);
+        rv.setDisplayedChild(R.id.flipper, slot);
+        rv.setDisplayedChild(R.id.flipper_back, slot);
+    }
+
+    static final String TAG = "HTCHomePhotos";
 
     /** The parts of a Photos widget update that don't change between photos. */
     private static RemoteViews frame(Context c, int id, long[] order, int pos) {
@@ -98,7 +136,7 @@ final class Widgets {
     private static final int BACK_PX = 320;
 
     static void step(Context c, int id, int by) {
-        show(c, AppWidgetManager.getInstance(c), id, Prefs.index(c, id) + by);
+        show(c, AppWidgetManager.getInstance(c), id, Prefs.index(c, id) + by, by);
     }
 
     private static void preloadAround(Context c, int id, long[] order, int pos, int[] box) {
@@ -132,6 +170,8 @@ final class Widgets {
     /** Full redraw of a Photos widget: reloads the photo list and shows the current photo. */
     private static void updateFrame(Context c, AppWidgetManager m, int id) {
         List<Photos.Item> items = Photos.load(c, Prefs.bucket(c, id), Prefs.shuffle(c, id), 10000);
+        android.util.Log.d(TAG, "widget " + id + ": " + items.size() + " photos from "
+                + (Prefs.bucketName(c, id).isEmpty() ? "all photos" : Prefs.bucketName(c, id)));
         long[] ids = new long[items.size()];
         for (int i = 0; i < ids.length; i++) ids[i] = ContentUris.parseId(items.get(i).uri);
         // Keep showing the same photo across a reload if it's still in the list.
@@ -152,8 +192,12 @@ final class Widgets {
 
         int[] box = photoBox(c, id);
         Bitmap b = PhotoCache.get(c, photoUri(ids[index]), box[0], box[1]);
-        if (b != null) rv.setImageViewBitmap(R.id.photo_a, b);
-        rv.setDisplayedChild(R.id.flipper, 0);
+        for (int tries = 1; b == null && tries < Math.min(MAX_SKIP, ids.length); tries++) {
+            index = wrap(index + 1, ids.length);
+            b = PhotoCache.get(c, photoUri(ids[index]), box[0], box[1]);
+        }
+        if (b != null) setCard(rv, 0, b);
+        showCard(rv, 0, 1);
         m.updateAppWidget(id, rv);
         Prefs.saveShown(c, id, index, 0);
 

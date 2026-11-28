@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!-- Photos widget, HTC Home 3.x style: the current photo on top of two tilted prints.
-     The flipper holds two cards (A and B). The app decodes the next photo into the hidden
-     card first and only then flips to it, so there is never a loading screen. -->
+     Each flipper holds two cards (A and B). The app decodes the next photo into the hidden
+     card first and only then slides to it, so there is never a loading screen. -->
 <FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
@@ -48,12 +48,16 @@
             android:scaleType="centerCrop" />
     </FrameLayout>
 
+    <!-- Two identical flippers, one per slide direction (a widget can't change a flipper's
+         animations at run time). The app keeps both on the same photos and card, and shows
+         the one whose direction matches the tap: next slides in from the right, back from
+         the left. -->
     <ViewFlipper
         android:id="@+id/flipper"
         android:layout_width="match_parent"
         android:layout_height="match_parent"
-        android:inAnimation="@anim/photo_in"
-        android:outAnimation="@anim/photo_out">
+        android:inAnimation="@anim/slide_in_right"
+        android:outAnimation="@anim/slide_out_left">
 
         <FrameLayout
             android:layout_width="match_parent"
@@ -77,6 +81,43 @@
 
             <ImageView
                 android:id="@+id/photo_b"
+                android:layout_width="match_parent"
+                android:layout_height="match_parent"
+                android:background="#FFF4F4F4"
+                android:scaleType="centerCrop" />
+        </FrameLayout>
+    </ViewFlipper>
+
+    <ViewFlipper
+        android:id="@+id/flipper_back"
+        android:layout_width="match_parent"
+        android:layout_height="match_parent"
+        android:inAnimation="@anim/slide_in_left"
+        android:outAnimation="@anim/slide_out_right"
+        android:visibility="gone">
+
+        <FrameLayout
+            android:layout_width="match_parent"
+            android:layout_height="match_parent"
+            android:background="@drawable/photo_card"
+            android:padding="16dp">
+
+            <ImageView
+                android:id="@+id/photo_a_back"
+                android:layout_width="match_parent"
+                android:layout_height="match_parent"
+                android:background="#FFF4F4F4"
+                android:scaleType="centerCrop" />
+        </FrameLayout>
+
+        <FrameLayout
+            android:layout_width="match_parent"
+            android:layout_height="match_parent"
+            android:background="@drawable/photo_card"
+            android:padding="16dp">
+
+            <ImageView
+                android:id="@+id/photo_b_back"
                 android:layout_width="match_parent"
                 android:layout_height="match_parent"
                 android:background="#FFF4F4F4"

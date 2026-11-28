@@ -31,7 +31,7 @@ public class ConfigActivity extends Activity implements AdapterView.OnItemClickL
     @Override
     public void onItemClick(AdapterView<?> parent, View view, int pos, long rowId) {
         String bucket = pos == 0 ? "" : albums.get(pos - 1).id;
-        String name = pos == 0 ? "" : albums.get(pos - 1).name;
+        String name = pos == 0 ? "" : albums.get(pos - 1).name.trim();
         save(bucket, name);
     }
 
@@ -109,8 +109,13 @@ public class ConfigActivity extends Activity implements AdapterView.OnItemClickL
 
         final List<Photos.Album> albums = Photos.albums(this);
         final List<String> names = new ArrayList<>();
-        names.add("All photos  (" + Photos.total(this) + ")");
-        for (Photos.Album a : albums) names.add(a.name + "  (" + a.count + ")");
+        // Folders are listed with their sub-folders indented under them; a folder includes
+        // the photos in all its sub-folders. The current choice is ticked.
+        String chosen = Prefs.bucket(this, widgetId);
+        names.add((chosen.isEmpty() ? "✓ " : "") + "All photos  (" + Photos.total(this) + ")");
+        for (Photos.Album a : albums) {
+            names.add((a.id.equals(chosen) ? "✓ " : "") + a.name + "  (" + a.count + ")");
+        }
 
         ListView list = new ListView(this);
         list.setAdapter(new ArrayAdapter<>(this, android.R.layout.simple_list_item_1, names));
