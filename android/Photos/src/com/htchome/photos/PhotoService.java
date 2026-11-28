@@ -61,8 +61,14 @@ public class PhotoService extends RemoteViewsService {
             if (position < 0 || position >= items.size()) return rv;
             Photos.Item it = items.get(position);
 
-            Bitmap b = Photos.cover(c, it.uri, box[0], box[1]);
+            Bitmap b = PhotoCache.get(c, it.uri, box[0], box[1]);
             if (b != null) rv.setImageViewBitmap(R.id.photo, b);
+            // Get the neighbours ready so back / next / the timer don't wait for decoding.
+            int n = items.size();
+            if (n > 1) {
+                PhotoCache.preload(c, items.get((position + 1) % n).uri, box[0], box[1]);
+                PhotoCache.preload(c, items.get((position - 1 + n) % n).uri, box[0], box[1]);
+            }
 
             if (stack) {
                 // Photo stack: tapping a photo opens it (template is an ACTION_VIEW activity).
@@ -88,7 +94,11 @@ public class PhotoService extends RemoteViewsService {
                     .putExtra(FrameWidget.EXTRA_PHOTO, photoId);
         }
 
-        @Override public RemoteViews getLoadingView() { return null; }
+        @Override
+        public RemoteViews getLoadingView() {
+            // An empty card while a photo loads, instead of a recycled (wrong) photo.
+            return new RemoteViews(c.getPackageName(), R.layout.widget_item_loading);
+        }
         @Override public int getViewTypeCount() { return 1; }
         @Override public long getItemId(int position) { return position; }
         @Override public boolean hasStableIds() { return false; }
