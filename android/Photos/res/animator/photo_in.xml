@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- HTC Home 3.x "BottomPhotoAnimForward": the next photo turns from 10 degrees to straight
+     (0.3 s) and fades in. AdapterViewFlipper needs a single ObjectAnimator. -->
+<objectAnimator xmlns:android="http://schemas.android.com/apk/res/android"
+    android:duration="300"
+    android:interpolator="@android:interpolator/decelerate_quad">
+    <propertyValuesHolder
+        android:propertyName="rotation"
+        android:valueFrom="10"
+        android:valueTo="0" />
+    <propertyValuesHolder
+        android:propertyName="alpha"
+        android:valueFrom="0"
+        android:valueTo="1" />
+</objectAnimator>

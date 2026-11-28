@@ -1,0 +1,37 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Photo card from HTC Home 3.x (v3/Widgets/Photos/Controls/PhotoControl.xaml):
+     soft shadow, 10dp border with a #dedede/#f8f8f8 diagonal gradient and white edge,
+     then a 5dp gap to a white mat with a #9f9f9f line around the photo. -->
+<layer-list xmlns:android="http://schemas.android.com/apk/res/android">
+    <!-- shadow (Rectangle Fill=Black Opacity=0.1 + BlurEffect at margin 7) -->
+    <item android:left="5dp" android:top="6dp" android:right="5dp" android:bottom="4dp">
+        <shape android:shape="rectangle">
+            <solid android:color="#0D000000" />
+            <corners android:radius="4dp" />
+        </shape>
+    </item>
+    <item android:left="7dp" android:top="8dp" android:right="7dp" android:bottom="6dp">
+        <shape android:shape="rectangle">
+            <solid android:color="#14000000" />
+            <corners android:radius="2dp" />
+        </shape>
+    </item>
+    <!-- border (Margin 10, BorderBrush White 1, gradient background) -->
+    <item android:left="10dp" android:top="10dp" android:right="10dp" android:bottom="10dp">
+        <shape android:shape="rectangle">
+            <gradient
+                android:angle="315"
+                android:centerColor="#FFF8F8F8"
+                android:endColor="#FFDEDEDE"
+                android:startColor="#FFDEDEDE" />
+            <stroke android:width="1px" android:color="#FFFFFFFF" />
+        </shape>
+    </item>
+    <!-- inner mat (Margin 5 inside the border, BorderBrush #9f9f9f 1, White) -->
+    <item android:left="15dp" android:top="15dp" android:right="15dp" android:bottom="15dp">
+        <shape android:shape="rectangle">
+            <solid android:color="#FFFFFFFF" />
+            <stroke android:width="1px" android:color="#FF9F9F9F" />
+        </shape>
+    </item>
+</layer-list>

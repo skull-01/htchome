@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">HTC Home Photos</string>
+    <string name="frame_label">Photos</string>
+    <string name="stack_label">Photo stack</string>
+    <string name="frame_desc">Your photos as a pile of analog prints</string>
+    <string name="stack_desc">A stack of your photos you can swipe through</string>
+    <string name="settings_title">Photos settings</string>
+    <string name="empty">Tap to choose photos</string>
+</resources>

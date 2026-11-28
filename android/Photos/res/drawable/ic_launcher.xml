@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Framed photo icon: white frame, sky, sun and hills -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp" android:height="108dp"
+    android:viewportWidth="108" android:viewportHeight="108">
+    <path android:fillColor="#33000000" android:pathData="M18,24h74v64h-74z" />
+    <path android:fillColor="#FFFFFFFF" android:pathData="M16,20h74v64h-74z" />
+    <path android:fillColor="#FF4FA3E0" android:pathData="M22,26h62v46h-62z" />
+    <path android:fillColor="#FFFFD54F" android:pathData="M70,38m-6,0a6,6 0,1 1,12 0a6,6 0,1 1,-12 0" />
+    <path android:fillColor="#FF5BAA4A" android:pathData="M22,72L22,60L36,48L50,60L60,52L84,68L84,72Z" />
+    <path android:fillColor="#FF3E8A35" android:pathData="M22,72L22,66L42,56L62,72Z" />
+</vector>
