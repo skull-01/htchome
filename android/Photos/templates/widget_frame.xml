@@ -65,6 +65,16 @@
         android:layout_width="match_parent"
         android:layout_height="match_parent" />
 
+    <!-- Invisible spot in the photo's lower-left corner: also opens the full photo. -->
+    <FrameLayout
+        android:id="@+id/open_photo_left"
+        android:layout_width="40dp"
+        android:layout_height="40dp"
+        android:layout_gravity="bottom|start"
+        android:layout_marginLeft="26dp"
+        android:layout_marginBottom="28dp"
+        android:contentDescription="Open photo" />
+
     <!-- Small button in the photo's lower-right corner: opens the full photo in the gallery. -->
     <ImageView
         android:id="@+id/open_photo"

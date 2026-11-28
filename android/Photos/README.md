@@ -7,7 +7,7 @@ An Android home-screen widget port of the **Photos** widget from HTC Home 3.x
   changes, the top photo slides up and fades out while the next one turns in from 10°,
   like `StackControl.xaml`'s `TopPhotoAnimForward` / `BottomPhotoAnimForward`.
   Tap the widget to go to the next photo; tap the small button in the photo's lower-right
-  corner to open it in your gallery.
+  corner (or the invisible spot in the lower-left corner) to open it in your gallery.
 - **Photo stack** (2×2, resizable): a swipeable stack of the same cards.
 - The card is `PhotoControl.xaml` redrawn as an Android drawable: soft shadow, a
   #dedede/#f8f8f8 gradient border with a white edge, and a white mat with a #9f9f9f line.

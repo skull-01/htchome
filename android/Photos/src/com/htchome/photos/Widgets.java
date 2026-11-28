@@ -136,8 +136,10 @@ final class Widgets {
             Intent open = new Intent(c, FrameWidget.class)
                     .setAction(FrameWidget.ACTION_OPEN)
                     .putExtra(AppWidgetManager.EXTRA_APPWIDGET_ID, id);
-            rv.setOnClickPendingIntent(R.id.open_photo, PendingIntent.getBroadcast(c, 200000 + id, open,
-                    PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE));
+            PendingIntent openPi = PendingIntent.getBroadcast(c, 200000 + id, open,
+                    PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE);
+            rv.setOnClickPendingIntent(R.id.open_photo, openPi);
+            rv.setOnClickPendingIntent(R.id.open_photo_left, openPi);   // invisible lower-left spot
         }
 
         // Tapping the empty frame opens the settings.
