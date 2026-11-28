@@ -69,7 +69,7 @@ final class Photos {
         String order = MediaStore.Images.Media.DATE_ADDED + " DESC";
         try (Cursor cur = c.getContentResolver().query(IMAGES, proj, sel, args, order)) {
             if (cur == null) return out;
-            int max = shuffle ? 2000 : limit;
+            int max = shuffle ? Integer.MAX_VALUE : limit;
             while (cur.moveToNext() && out.size() < max) {
                 long id = cur.getLong(0);
                 long taken = cur.isNull(1) ? 0 : cur.getLong(1);

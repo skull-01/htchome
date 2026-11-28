@@ -20,7 +20,8 @@ public class PhotoService extends RemoteViewsService {
     }
 
     static final class Factory implements RemoteViewsFactory {
-        static final int MAX_PHOTOS = 60;
+        /** Upper bound only as a safety net; photos are loaded one at a time as they're shown. */
+        static final int MAX_PHOTOS = 10000;
 
         private final Context c;
         private final int id;
