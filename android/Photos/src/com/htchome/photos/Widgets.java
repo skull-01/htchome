@@ -41,19 +41,61 @@ final class Widgets {
         if (order.length == 0) return;
         int pos = ((index % order.length) + order.length) % order.length;
         int[] box = photoBox(c, id);
-        Bitmap b = PhotoCache.get(c, photoUri(order[pos]), box[0], box[1]);
-        if (b == null) return;
+        Bitmap next = PhotoCache.get(c, photoUri(order[pos]), box[0], box[1]);
+        if (next == null) return;
 
-        int slot = 1 - Prefs.slot(c, id);
-        RemoteViews rv = new RemoteViews(c.getPackageName(), R.layout.widget_frame);
-        rv.setImageViewBitmap(slot == 0 ? R.id.photo_a : R.id.photo_b, b);
+        int curPos = Math.min(Prefs.index(c, id), order.length - 1);
+        int curSlot = Prefs.slot(c, id);
+        Bitmap cur = PhotoCache.get(c, photoUri(order[curPos]), box[0], box[1]);
+        int slot = 1 - curSlot;
+
+        // A complete update each time (not a partial one): One UI keeps merging partial updates,
+        // so the bitmaps piled up until the update was refused for exceeding the widget bitmap
+        // limit. Card A/B: the photo on screen stays where it is, the new one goes into the other
+        // card, and switching the displayed card plays the HTC Home animation.
+        RemoteViews rv = frame(c, id, order, pos);
+        if (cur != null) rv.setImageViewBitmap(curSlot == 0 ? R.id.photo_a : R.id.photo_b, cur);
+        rv.setImageViewBitmap(slot == 0 ? R.id.photo_a : R.id.photo_b, next);
         rv.setDisplayedChild(R.id.flipper, slot);
-        m.partiallyUpdateAppWidget(id, rv);
+        try {
+            m.updateAppWidget(id, rv);
+        } catch (IllegalArgumentException tooBig) {
+            // Over the widget bitmap limit after all: send just the new photo (no animation)
+            // rather than crashing, which would leave the widget unresponsive.
+            RemoteViews small = frame(c, id, order, pos);
+            small.setImageViewBitmap(slot == 0 ? R.id.photo_a : R.id.photo_b, next);
+            small.setDisplayedChild(R.id.flipper, slot);
+            m.updateAppWidget(id, small);
+        }
         Prefs.saveShown(c, id, pos, slot);
 
         preloadAround(c, id, order, pos, box);
         Timer.schedule(c, id);
     }
+
+    /** The parts of a Photos widget update that don't change between photos. */
+    private static RemoteViews frame(Context c, int id, long[] order, int pos) {
+        RemoteViews rv = new RemoteViews(c.getPackageName(), R.layout.widget_frame);
+        rv.setOnClickPendingIntent(R.id.tap_prev, tap(c, id, FrameWidget.ACTION_PREV, 300000));
+        rv.setOnClickPendingIntent(R.id.tap_next, tap(c, id, FrameWidget.ACTION_NEXT, 0));
+        PendingIntent open = tap(c, id, FrameWidget.ACTION_OPEN, 200000);
+        rv.setOnClickPendingIntent(R.id.open_left, open);
+        rv.setOnClickPendingIntent(R.id.open_right, open);
+        rv.setOnClickPendingIntent(R.id.empty, configIntent(c, id));
+        rv.setViewVisibility(R.id.empty, order.length == 0 ? android.view.View.VISIBLE : android.view.View.GONE);
+        if (order.length > 1) {
+            // The tilted prints behind show the next two photos; they're mostly hidden, so small.
+            int[] views = {R.id.back1, R.id.back2};
+            for (int i = 0; i < views.length; i++) {
+                Bitmap b = PhotoCache.get(c, photoUri(order[(pos + 1 + i) % order.length]), BACK_PX, BACK_PX);
+                if (b != null) rv.setImageViewBitmap(views[i], b);
+            }
+        }
+        return rv;
+    }
+
+    /** Size of the small photos on the tilted prints behind. */
+    private static final int BACK_PX = 320;
 
     static void step(Context c, int id, int by) {
         show(c, AppWidgetManager.getInstance(c), id, Prefs.index(c, id) + by);
@@ -101,28 +143,11 @@ final class Widgets {
         }
         Prefs.saveOrder(c, id, ids);
 
-        RemoteViews rv = new RemoteViews(c.getPackageName(), R.layout.widget_frame);
-        rv.setOnClickPendingIntent(R.id.tap_prev, tap(c, id, FrameWidget.ACTION_PREV, 300000));
-        rv.setOnClickPendingIntent(R.id.tap_next, tap(c, id, FrameWidget.ACTION_NEXT, 0));
-        PendingIntent open = tap(c, id, FrameWidget.ACTION_OPEN, 200000);
-        rv.setOnClickPendingIntent(R.id.open_left, open);
-        rv.setOnClickPendingIntent(R.id.open_right, open);
-        rv.setOnClickPendingIntent(R.id.empty, configIntent(c, id));
-
+        RemoteViews rv = frame(c, id, ids, index);
         if (ids.length == 0) {
-            rv.setViewVisibility(R.id.empty, android.view.View.VISIBLE);
             m.updateAppWidget(id, rv);
             Timer.cancel(c, id);
             return;
-        }
-        rv.setViewVisibility(R.id.empty, android.view.View.GONE);
-
-        // Two random photos for the tilted cards behind (HTC Home 3.x look); mostly hidden, so small.
-        List<Photos.Item> backs = Photos.load(c, Prefs.bucket(c, id), true, 2);
-        int[] views = {R.id.back1, R.id.back2};
-        for (int i = 0; i < views.length && i < backs.size(); i++) {
-            Bitmap b = Photos.thumb(c, backs.get(i).uri, 360);
-            if (b != null) rv.setImageViewBitmap(views[i], b);
         }
 
         int[] box = photoBox(c, id);
@@ -179,9 +204,9 @@ final class Widgets {
         // columns), and a photo that's a touch bigger than its view is scaled down, never up.
         int w = Math.round((wdp - 2 * (10 + 16)) * d * 1.05f);
         int h = Math.round((hdp - 2 * (12 + 16)) * d * 1.05f);
-        // Two full photos (cards A and B) must fit the launcher's widget bitmap limit
-        // (1.5 x screen), so keep each under ~1.6 MP (~6.4 MB at 32-bit colour).
-        float cap = (float) Math.sqrt(1_600_000f / Math.max(1, (long) w * h));
+        // Two full photos (cards A and B) plus the two small back prints must fit the widget
+        // bitmap limit (1.5 x screen = 14.7 MB here), so keep each photo under ~1.45 MP (5.8 MB).
+        float cap = (float) Math.sqrt(1_450_000f / Math.max(1, (long) w * h));
         if (cap < 1f) { w = Math.round(w * cap); h = Math.round(h * cap); }
         return new int[]{Math.max(200, w), Math.max(200, h)};
     }
