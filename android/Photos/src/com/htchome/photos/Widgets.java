@@ -36,11 +36,21 @@ final class Widgets {
 
     /** Shows the next photo in a Photos widget, with its normal change animation. */
     static void showNext(Context c, AppWidgetManager m, int id) {
+        step(c, m, id, 1);
+    }
+
+    /** Goes back one photo (used to undo the first tap of a double-tap). */
+    static void showPrevious(Context c, AppWidgetManager m, int id) {
+        step(c, m, id, -1);
+    }
+
+    private static void step(Context c, AppWidgetManager m, int id, int by) {
         // One UI's widget host re-applies the merged views, so a relative showNext() only works once.
-        // Instead jump to an absolute position: the current photo plus one.
+        // Instead jump to an absolute position: the current photo plus or minus one.
         int count = Prefs.order(c, id).length;
         if (count < 2) return;
-        Prefs.savePosition(c, id, Prefs.position(c, id) + 1, Prefs.positionTime(c, id));
+        int taps = ((Prefs.position(c, id) + by) % count + count) % count;
+        Prefs.savePosition(c, id, taps, Prefs.positionTime(c, id));
         int pos = currentIndex(c, id, count);
 
         RemoteViews rv = new RemoteViews(c.getPackageName(), frameLayout(Prefs.interval(c, id)));

@@ -4,8 +4,7 @@ import android.appwidget.AppWidgetManager;
 import android.appwidget.AppWidgetProvider;
 import android.content.Context;
 import android.content.Intent;
-import android.os.Handler;
-import android.os.Looper;
+import android.os.SystemClock;
 
 /**
  * Photos: a pile of prints that changes on a timer.
@@ -14,43 +13,29 @@ import android.os.Looper;
 public class FrameWidget extends AppWidgetProvider {
     static final String ACTION_NEXT = "com.htchome.photos.action.NEXT";
 
-    /** How long a first tap waits for a second one before it counts as a single tap. */
+    /** A second tap within this time of the first makes a double-tap. */
     private static final long DOUBLE_TAP_MS = 400;
-    private static final Handler MAIN = new Handler(Looper.getMainLooper());
-    private static NextPhoto pending;
-
-    /** Runs when no second tap came in time: show the next photo. */
-    private static final class NextPhoto implements Runnable {
-        final Context app;
-        final int id;
-
-        NextPhoto(Context app, int id) {
-            this.app = app;
-            this.id = id;
-        }
-
-        @Override
-        public void run() {
-            if (pending == this) pending = null;
-            Widgets.showNext(app, AppWidgetManager.getInstance(app), id);
-        }
-    }
+    private static int lastTapId = AppWidgetManager.INVALID_APPWIDGET_ID;
+    private static long lastTapAt;
 
     @Override
     public void onReceive(Context c, Intent intent) {
         if (ACTION_NEXT.equals(intent.getAction())) {
             int id = intent.getIntExtra(AppWidgetManager.EXTRA_APPWIDGET_ID, AppWidgetManager.INVALID_APPWIDGET_ID);
             if (id == AppWidgetManager.INVALID_APPWIDGET_ID) return;
-            if (pending != null && pending.id == id) {
-                // Second tap in time: cancel the "next photo" and open this one instead.
-                MAIN.removeCallbacks(pending);
-                pending = null;
+            AppWidgetManager m = AppWidgetManager.getInstance(c);
+            long now = SystemClock.uptimeMillis();
+            if (lastTapId == id && now - lastTapAt < DOUBLE_TAP_MS) {
+                // Double-tap: the first tap already moved on, so step back to the photo that
+                // was tapped and open it in the gallery (which covers the widget anyway).
+                lastTapId = AppWidgetManager.INVALID_APPWIDGET_ID;
+                Widgets.showPrevious(c, m, id);
                 Widgets.openCurrent(c, id);
             } else {
-                // Don't hold the broadcast (goAsync) while waiting: manifest receivers get
-                // broadcasts one at a time, so the second tap would be queued behind the first.
-                pending = new NextPhoto(c.getApplicationContext(), id);
-                MAIN.postDelayed(pending, DOUBLE_TAP_MS);
+                // Single tap: change the photo right away, no waiting.
+                lastTapId = id;
+                lastTapAt = now;
+                Widgets.showNext(c, m, id);
             }
             return;
         }
