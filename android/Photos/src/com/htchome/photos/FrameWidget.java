@@ -21,7 +21,15 @@ public class FrameWidget extends AppWidgetProvider {
     public void onReceive(Context c, Intent intent) {
         String action = intent.getAction();
         int id = intent.getIntExtra(AppWidgetManager.EXTRA_APPWIDGET_ID, AppWidgetManager.INVALID_APPWIDGET_ID);
-        if (ACTION_NEXT.equals(action) || ACTION_TICK.equals(action)) {
+        if (ACTION_TICK.equals(action)) {
+            if (id == AppWidgetManager.INVALID_APPWIDGET_ID) return;
+            // Timer: only change the photo when the home screen is in view; otherwise just
+            // check again next interval (no decoding, nothing sent to the launcher).
+            boolean showing = HomeVisibility.homeShowing(c);
+            android.util.Log.d("HTCHomePhotos", "timer: " + (showing ? "next photo" : "home not in view, waiting"));
+            if (showing) Widgets.step(c, id, 1);
+            else Widgets.Timer.schedule(c, id);
+        } else if (ACTION_NEXT.equals(action)) {
             if (id != AppWidgetManager.INVALID_APPWIDGET_ID) Widgets.step(c, id, 1);
         } else if (ACTION_PREV.equals(action)) {
             if (id != AppWidgetManager.INVALID_APPWIDGET_ID) Widgets.step(c, id, -1);

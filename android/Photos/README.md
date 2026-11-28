@@ -15,6 +15,10 @@ An Android home-screen widget port of the **Photos** widget from HTC Home 3.x
 - Settings: change every 5 s / 10 s / 30 s / 1 min, shuffle, and all photos or one album.
   In the Photo stack, tapping a photo opens it in your gallery.
 
+The slideshow only changes photos while the home screen is in view: never with the screen off or
+locked, and, if you allow it under Settings > Apps > Special access > Usage data access, not while
+another app is open either.
+
 Android 10+ (minSdk 29, targets Android 12). Photos come from the device's media library.
 
 ## Build
