@@ -1,0 +1,27 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Glide, forward: HTC Home's slide-and-fade turned sideways. The print glides a quarter of its
+     width to the left, lifting a touch and turning 3 degrees, and fades out (gone at 230 ms);
+     the fade speeds up, so the sideways move reads before the print dissolves. -->
+<set xmlns:android="http://schemas.android.com/apk/res/android"
+    android:shareInterpolator="false">
+    <rotate
+        android:duration="260"
+        android:fromDegrees="0"
+        android:interpolator="@android:interpolator/decelerate_quad"
+        android:pivotX="50%"
+        android:pivotY="50%"
+        android:toDegrees="-3" />
+    <translate
+        android:duration="260"
+        android:fromXDelta="0%p"
+        android:fromYDelta="0%p"
+        android:interpolator="@android:interpolator/decelerate_quad"
+        android:toXDelta="-25%p"
+        android:toYDelta="-1%p" />
+    <alpha
+        android:duration="190"
+        android:fromAlpha="1.0"
+        android:interpolator="@android:interpolator/accelerate_quad"
+        android:startOffset="40"
+        android:toAlpha="0.0" />
+</set>

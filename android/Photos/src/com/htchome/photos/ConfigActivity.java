@@ -5,6 +5,10 @@ import android.app.Activity;
 import android.appwidget.AppWidgetManager;
 import android.content.Intent;
 import android.os.Bundle;
+import android.text.SpannableStringBuilder;
+import android.text.Spanned;
+import android.text.style.ForegroundColorSpan;
+import android.text.style.RelativeSizeSpan;
 import android.util.TypedValue;
 import android.view.Gravity;
 import android.view.View;
@@ -21,18 +25,56 @@ import android.widget.TextView;
 import java.util.ArrayList;
 import java.util.List;
 
-/** Choose the album, flip speed and order for one widget. */
-public class ConfigActivity extends Activity implements AdapterView.OnItemClickListener {
+/** Choose the album, flip speed, order and (Photos widget) animation for one widget. */
+public class ConfigActivity extends Activity
+        implements AdapterView.OnItemClickListener, RadioGroup.OnCheckedChangeListener {
     private int widgetId = AppWidgetManager.INVALID_APPWIDGET_ID;
     private RadioGroup intervals;
+    private RadioGroup styles;
     private CheckBox shuffle;
+    private ListView list;
     private List<Photos.Album> albums = new ArrayList<>();
+
+    /** True while this screen is in front: the slideshow waits (FrameWidget's timer). */
+    private static volatile boolean inFront;
+
+    static boolean isInFront() {
+        return inFront;
+    }
+
+    @Override
+    protected void onResume() {
+        super.onResume();
+        inFront = true;
+    }
+
+    @Override
+    protected void onPause() {
+        inFront = false;
+        super.onPause();
+    }
 
     @Override
     public void onItemClick(AdapterView<?> parent, View view, int pos, long rowId) {
-        String bucket = pos == 0 ? "" : albums.get(pos - 1).id;
-        String name = pos == 0 ? "" : albums.get(pos - 1).name.trim();
+        int row = pos - list.getHeaderViewsCount();   // 0 = All photos, then the albums
+        if (row < 0 || row > albums.size()) return;
+        String bucket = row == 0 ? "" : albums.get(row - 1).id;
+        String name = row == 0 ? "" : albums.get(row - 1).name.trim();
         save(bucket, name);
+    }
+
+    /**
+     * A new animation applies at once (and is kept even if you leave with Back). Only the
+     * photo already showing is redrawn: no reload or reshuffle, and nothing starts for a widget
+     * that is still being set up.
+     */
+    @Override
+    public void onCheckedChanged(RadioGroup group, int checkedId) {
+        if (group != styles) return;
+        View b = group.findViewById(checkedId);
+        if (b == null || !(b.getTag() instanceof String)) return;
+        Prefs.saveStyle(this, widgetId, (String) b.getTag());
+        Widgets.redraw(this, widgetId);
     }
 
     @Override
@@ -85,7 +127,13 @@ public class ConfigActivity extends Activity implements AdapterView.OnItemClickL
             return;
         }
 
-        root.addView(label("Change photo every", 15));
+        // Everything above the album list is the list's header, so the whole screen scrolls
+        // (in landscape the settings alone are taller than the screen).
+        LinearLayout header = new LinearLayout(this);
+        header.setOrientation(LinearLayout.VERTICAL);
+        header.setPadding(dp(16), dp(8), dp(16), 0);
+
+        header.addView(label("Change photo every", 15));
         intervals = new RadioGroup(this);
         intervals.setOrientation(RadioGroup.HORIZONTAL);
         int current = Prefs.interval(this, widgetId);
@@ -98,14 +146,42 @@ public class ConfigActivity extends Activity implements AdapterView.OnItemClickL
             intervals.addView(rb);
             if (s == current) rb.setChecked(true);
         }
-        root.addView(intervals);
+        header.addView(intervals);
 
         shuffle = new CheckBox(this);
         shuffle.setText("Shuffle photos");
         shuffle.setChecked(Prefs.shuffle(this, widgetId));
-        root.addView(shuffle);
+        header.addView(shuffle);
 
-        root.addView(label("Show photos from (tap to choose)", 15));
+        if (!Widgets.isStack(AppWidgetManager.getInstance(this), widgetId)) {
+            header.addView(label("Changing photos", 15));
+            styles = new RadioGroup(this);
+            styles.setOrientation(RadioGroup.VERTICAL);
+            int style = Styles.index(Prefs.style(this, widgetId));
+            TypedValue tv = new TypedValue();
+            int secondary = 0x99888888;
+            if (getTheme().resolveAttribute(android.R.attr.textColorSecondary, tv, true) && tv.resourceId != 0) {
+                secondary = getColorStateList(tv.resourceId).getDefaultColor();
+            }
+            for (int i = 0; i < Styles.KEYS.length; i++) {
+                RadioButton rb = new RadioButton(this);
+                rb.setId(View.generateViewId());
+                rb.setTag(Styles.KEYS[i]);
+                SpannableStringBuilder t = new SpannableStringBuilder(Styles.NAMES[i]);
+                int start = t.length();
+                t.append('\n').append(Styles.TAGLINES[i]);
+                t.setSpan(new RelativeSizeSpan(0.85f), start, t.length(), Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
+                t.setSpan(new ForegroundColorSpan(secondary), start, t.length(), Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
+                rb.setText(t);
+                rb.setPadding(dp(4), dp(4), 0, dp(4));
+                styles.addView(rb);
+                if (i == style) rb.setChecked(true);
+            }
+            styles.setOnCheckedChangeListener(this);
+            header.addView(styles);
+        }
+
+        header.addView(label("Show photos from (tap to choose)", 15));
 
         final List<Photos.Album> albums = Photos.albums(this);
         final List<String> names = new ArrayList<>();
@@ -117,15 +193,19 @@ public class ConfigActivity extends Activity implements AdapterView.OnItemClickL
             names.add((a.id.equals(chosen) ? "✓ " : "") + a.name + "  (" + a.count + ")");
         }
 
-        ListView list = new ListView(this);
+        list = new ListView(this);
+        list.setHeaderDividersEnabled(false);
+        list.setFooterDividersEnabled(false);
+        list.addHeaderView(header, null, false);
+        TextView hint = label("Tip: long-press the widget and choose Settings to change these later.", 13);
+        hint.setGravity(Gravity.CENTER_HORIZONTAL);
+        hint.setPadding(dp(16), dp(12), dp(16), dp(16));
+        list.addFooterView(hint, null, false);
         list.setAdapter(new ArrayAdapter<>(this, android.R.layout.simple_list_item_1, names));
         this.albums = albums;
         list.setOnItemClickListener(this);
+        root.setPadding(dp(4), dp(8), dp(4), 0);
         root.addView(list, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, 0, 1f));
-
-        TextView hint = label("Tip: long-press the widget and choose Settings to change these later.", 13);
-        hint.setGravity(Gravity.CENTER_HORIZONTAL);
-        root.addView(hint);
 
         setContentView(root);
     }

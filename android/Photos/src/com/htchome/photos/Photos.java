@@ -176,7 +176,16 @@ final class Photos {
                 b = cropped;
             }
             // Kept in full 32-bit colour (ARGB_8888): RGB_565 would halve the memory but
-            // shows banding in smooth gradients like skies.
+            // shows banding in smooth gradients like skies. 10-bit and wide-colour photos
+            // (HEIF/HDR) decode as RGBA_F16, twice the size: two of those in one move went over
+            // the widget's bitmap limit, so the move was refused and showed no motion.
+            if (b.getConfig() != Bitmap.Config.ARGB_8888) {
+                Bitmap c8 = b.copy(Bitmap.Config.ARGB_8888, false);
+                if (c8 != null) {
+                    b.recycle();
+                    b = c8;
+                }
+            }
             return b;
         } catch (Exception e) {
             return null;

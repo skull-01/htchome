@@ -7,9 +7,10 @@ import android.content.Intent;
 import android.os.Bundle;
 
 /**
- * Photos: a pile of prints that changes on a timer. Right half = next photo, left half =
- * previous, lower corners = open the photo in the gallery. The app runs the slideshow itself
- * (Widgets.Timer), decoding each photo before flipping to it, so it never shows a loading card.
+ * Photos: a pile of prints that changes on a timer. Right half = next photo (the top print is
+ * slid aside), left half = previous (it slides back on top), lower corners = open the photo in
+ * the gallery. The app runs the slideshow itself (Widgets.Timer), decoding each photo before
+ * moving the pile, so it never shows a loading card.
  */
 public class FrameWidget extends AppWidgetProvider {
     static final String ACTION_NEXT = "com.htchome.photos.action.NEXT";
@@ -23,16 +24,19 @@ public class FrameWidget extends AppWidgetProvider {
         int id = intent.getIntExtra(AppWidgetManager.EXTRA_APPWIDGET_ID, AppWidgetManager.INVALID_APPWIDGET_ID);
         if (ACTION_TICK.equals(action)) {
             if (id == AppWidgetManager.INVALID_APPWIDGET_ID) return;
-            // Timer: only change the photo when the home screen is in view; otherwise just
-            // check again next interval (no decoding, nothing sent to the launcher).
-            boolean showing = HomeVisibility.homeShowing(c);
+            // Timer: only change the photo when the home screen is in view (and its settings
+            // screen isn't open); otherwise just check again next interval (no decoding,
+            // nothing sent to the launcher).
+            boolean showing = !ConfigActivity.isInFront() && HomeVisibility.homeShowing(c);
             android.util.Log.d("HTCHomePhotos", "timer: " + (showing ? "next photo" : "home not in view, waiting"));
-            if (showing) Widgets.step(c, id, 1);
+            if (showing) Widgets.request(c, id, 1);
             else Widgets.Timer.schedule(c, id);
         } else if (ACTION_NEXT.equals(action)) {
-            if (id != AppWidgetManager.INVALID_APPWIDGET_ID) Widgets.step(c, id, 1);
+            // A tap that arrives while the pile is still moving waits in the app for the motion
+            // to end (Widgets.request).
+            if (id != AppWidgetManager.INVALID_APPWIDGET_ID) Widgets.request(c, id, 1);
         } else if (ACTION_PREV.equals(action)) {
-            if (id != AppWidgetManager.INVALID_APPWIDGET_ID) Widgets.step(c, id, -1);
+            if (id != AppWidgetManager.INVALID_APPWIDGET_ID) Widgets.request(c, id, -1);
         } else if (ACTION_OPEN.equals(action)) {
             if (id != AppWidgetManager.INVALID_APPWIDGET_ID) Widgets.openCurrent(c, id);
         } else {

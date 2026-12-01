@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Sweep, back: the same stroke in reverse. The previous print comes back from beyond the left
+     edge, straightening as it slides, and lands square with no bounce. -->
+<set xmlns:android="http://schemas.android.com/apk/res/android"
+    android:interpolator="@interpolator/calm_land"
+    android:shareInterpolator="true">
+    <rotate
+        android:duration="400"
+        android:fromDegrees="-7"
+        android:pivotX="50%"
+        android:pivotY="50%"
+        android:toDegrees="0" />
+    <translate
+        android:duration="400"
+        android:fromXDelta="-130%p"
+        android:fromYDelta="2.5%p"
+        android:toXDelta="0"
+        android:toYDelta="0" />
+</set>

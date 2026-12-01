@@ -1,0 +1,25 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Glide, back: the previous print fades in already gliding from the left, drops a touch, turns
+     upright and lands square on the pile at 300 ms. -->
+<set xmlns:android="http://schemas.android.com/apk/res/android"
+    android:shareInterpolator="false">
+    <rotate
+        android:duration="300"
+        android:fromDegrees="-3"
+        android:interpolator="@android:interpolator/decelerate_cubic"
+        android:pivotX="50%"
+        android:pivotY="50%"
+        android:toDegrees="0" />
+    <translate
+        android:duration="300"
+        android:fromXDelta="-25%p"
+        android:fromYDelta="-1%p"
+        android:interpolator="@android:interpolator/decelerate_cubic"
+        android:toXDelta="0%p"
+        android:toYDelta="0%p" />
+    <alpha
+        android:duration="180"
+        android:fromAlpha="0.0"
+        android:interpolator="@android:interpolator/decelerate_quad"
+        android:toAlpha="1.0" />
+</set>

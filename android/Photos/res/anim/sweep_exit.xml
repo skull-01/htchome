@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Sweep, forward: one smooth stroke to the left. The print leans up to 7 degrees with its top
+     edge leading and dips a little, as if a hand swept it off the pile; it has left the widget
+     at about 240 ms. -->
+<set xmlns:android="http://schemas.android.com/apk/res/android"
+    android:interpolator="@interpolator/calm_sweep"
+    android:shareInterpolator="true">
+    <rotate
+        android:duration="360"
+        android:fromDegrees="0"
+        android:pivotX="50%"
+        android:pivotY="50%"
+        android:toDegrees="-7" />
+    <translate
+        android:duration="360"
+        android:fromXDelta="0"
+        android:fromYDelta="0"
+        android:toXDelta="-130%p"
+        android:toYDelta="2.5%p" />
+</set>

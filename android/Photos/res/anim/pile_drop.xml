@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Back, "pile": the pos1 print turns back down to pos2 a little behind the sinking top print
+     (70-350 ms) and is held there (fillAfter). -->
+<set xmlns:android="http://schemas.android.com/apk/res/android"
+    android:duration="280"
+    android:fillAfter="true"
+    android:interpolator="@android:interpolator/fast_out_slow_in"
+    android:shareInterpolator="true"
+    android:startOffset="70">
+    <rotate
+        android:fromDegrees="0"
+        android:pivotX="50%"
+        android:pivotY="50%"
+        android:toDegrees="-9" />
+    <translate
+        android:fromXDelta="0"
+        android:fromYDelta="0"
+        android:toXDelta="1.06%"
+        android:toYDelta="-0.71%" />
+</set>

@@ -1,0 +1,38 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Drag, forward: a fingertip near the top right corner (80% across, 20% down) pulls the print
+     off to the left. It slides straight at first; then its free end lags and the print swings
+     counter-clockwise around the fingertip (the rotation pivot, which travels along the drag
+     line), bottom trailing, until it hangs at 20 degrees. Gone at about 350 ms on a 4x5 widget;
+     the fade at the end only shows on narrow widgets, where the swinging tail is still in view. -->
+<set xmlns:android="http://schemas.android.com/apk/res/android"
+    android:shareInterpolator="false">
+    <rotate
+        android:duration="300"
+        android:fromDegrees="0"
+        android:interpolator="@interpolator/tabletop_slide"
+        android:pivotX="80%"
+        android:pivotY="20%"
+        android:startOffset="90"
+        android:toDegrees="-20" />
+    <translate
+        android:duration="450"
+        android:fromXDelta="0"
+        android:fromYDelta="0"
+        android:interpolator="@interpolator/tabletop_slide"
+        android:toXDelta="-160%p"
+        android:toYDelta="0" />
+    <translate
+        android:duration="300"
+        android:fromXDelta="0"
+        android:fromYDelta="0"
+        android:interpolator="@interpolator/tabletop_slide"
+        android:startOffset="90"
+        android:toXDelta="0"
+        android:toYDelta="1%p" />
+    <alpha
+        android:duration="80"
+        android:fromAlpha="1.0"
+        android:interpolator="@android:interpolator/linear"
+        android:startOffset="370"
+        android:toAlpha="0.0" />
+</set>

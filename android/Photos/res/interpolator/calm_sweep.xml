@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Sweep: a mild ease-in-out for a hand-moved exit: moving within two frames, fastest mid-way,
+     and the slow tail happens after the print has left the widget. -->
+<pathInterpolator xmlns:android="http://schemas.android.com/apk/res/android"
+    android:controlX1="0.3"
+    android:controlX2="0.5"
+    android:controlY1="0"
+    android:controlY2="1" />

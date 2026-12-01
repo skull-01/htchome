@@ -1,0 +1,27 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Back, "under": the photo that was on top tilts back into pos1 as the previous photo slides
+     over it (30-330 ms), and is held there (fillAfter) until the next move. -->
+<set xmlns:android="http://schemas.android.com/apk/res/android"
+    android:duration="300"
+    android:fillAfter="true"
+    android:interpolator="@android:interpolator/fast_out_slow_in"
+    android:shareInterpolator="true"
+    android:startOffset="30">
+    <scale
+        android:fromXScale="1.0"
+        android:fromYScale="1.0"
+        android:pivotX="50%"
+        android:pivotY="50%"
+        android:toXScale="0.9777"
+        android:toYScale="0.9869" />
+    <rotate
+        android:fromDegrees="0"
+        android:pivotX="50%"
+        android:pivotY="50%"
+        android:toDegrees="4" />
+    <translate
+        android:fromXDelta="0"
+        android:fromYDelta="0"
+        android:toXDelta="-0.56%"
+        android:toYDelta="0.33%" />
+</set>

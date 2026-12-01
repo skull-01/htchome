@@ -19,6 +19,12 @@ final class Prefs {
     static int interval(Context c, int id) { return sp(c).getInt("interval_" + id, 10); }
     static boolean shuffle(Context c, int id) { return sp(c).getBoolean("shuffle_" + id, false); }
     static int version(Context c, int id) { return sp(c).getInt("version_" + id, 0); }
+    /** How the Photos widget's pile moves (a key from {@link Styles#KEYS}). */
+    static String style(Context c, int id) { return sp(c).getString("style_" + id, Styles.KEYS[Styles.DEFAULT]); }
+
+    static void saveStyle(Context c, int id, String style) {
+        sp(c).edit().putString("style_" + id, style).commit();
+    }
 
     static void save(Context c, int id, String bucket, String bucketName, int interval, boolean shuffle) {
         sp(c).edit()
@@ -61,7 +67,7 @@ final class Prefs {
         sp(c).edit()
                 .remove("bucket_" + id).remove("bucketName_" + id).remove("interval_" + id)
                 .remove("shuffle_" + id).remove("version_" + id).remove("order_" + id)
-                .remove("index_" + id).remove("slot_" + id)
+                .remove("index_" + id).remove("slot_" + id).remove("style_" + id)
                 // keys from older versions
                 .remove("count_" + id).remove("pos_" + id).remove("posTime_" + id)
                 .apply();

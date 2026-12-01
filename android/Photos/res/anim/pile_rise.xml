@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Forward, "pile" (laid out at pos1, itself turned +4 degrees): the third print swings up from
+     pos2 (9 degrees further left; centre 4dp right and 4dp up on screen, which is 1.06% / -0.71%
+     in the pile's own turned axes) into pos1, 170-470 ms. -->
+<set xmlns:android="http://schemas.android.com/apk/res/android"
+    android:duration="300"
+    android:interpolator="@android:interpolator/fast_out_slow_in"
+    android:shareInterpolator="true"
+    android:startOffset="170">
+    <rotate
+        android:fromDegrees="-9"
+        android:pivotX="50%"
+        android:pivotY="50%"
+        android:toDegrees="0" />
+    <translate
+        android:fromXDelta="1.06%"
+        android:fromYDelta="-0.71%"
+        android:toXDelta="0"
+        android:toYDelta="0" />
+</set>

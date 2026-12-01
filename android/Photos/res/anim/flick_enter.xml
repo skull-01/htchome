@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Flick, back: flicked back from the upper left, the print shoots in turned and glides to rest
+     on the pile; friction stops the spin and the slide at the same instant, square. -->
+<set xmlns:android="http://schemas.android.com/apk/res/android"
+    android:shareInterpolator="false">
+    <rotate
+        android:duration="380"
+        android:fromDegrees="10"
+        android:interpolator="@android:interpolator/decelerate_quad"
+        android:pivotX="50%"
+        android:pivotY="50%"
+        android:toDegrees="0" />
+    <translate
+        android:duration="380"
+        android:fromXDelta="-135%p"
+        android:fromYDelta="-4%p"
+        android:interpolator="@android:interpolator/decelerate_quad"
+        android:toXDelta="0"
+        android:toYDelta="0" />
+</set>

@@ -1,0 +1,27 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Forward, "under": as the top photo is moved away, the next photo straightens up from pos1
+     (+4 degrees, a little smaller, centre 2dp left and 2dp down) to the top of the pile,
+     120-440 ms. Offsets are in % of the card because Android 12 tween animations read dp as 0. -->
+<set xmlns:android="http://schemas.android.com/apk/res/android"
+    android:duration="320"
+    android:interpolator="@android:interpolator/fast_out_slow_in"
+    android:shareInterpolator="true"
+    android:startOffset="120">
+    <scale
+        android:fromXScale="0.9777"
+        android:fromYScale="0.9869"
+        android:pivotX="50%"
+        android:pivotY="50%"
+        android:toXScale="1.0"
+        android:toYScale="1.0" />
+    <rotate
+        android:fromDegrees="4"
+        android:pivotX="50%"
+        android:pivotY="50%"
+        android:toDegrees="0" />
+    <translate
+        android:fromXDelta="-0.56%"
+        android:fromYDelta="0.33%"
+        android:toXDelta="0"
+        android:toYDelta="0" />
+</set>

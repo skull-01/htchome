@@ -1,0 +1,22 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Flick, forward: flicked at its lower right corner, the print is at full speed at once,
+     spinning clockwise (bottom edge leading) and rising a little. Friction slows the slide and
+     the spin together at a constant rate (decelerate_quad); it is off the widget at about
+     180 ms and glides to a stop out of view. -->
+<set xmlns:android="http://schemas.android.com/apk/res/android"
+    android:shareInterpolator="false">
+    <rotate
+        android:duration="440"
+        android:fromDegrees="0"
+        android:interpolator="@android:interpolator/decelerate_quad"
+        android:pivotX="50%"
+        android:pivotY="50%"
+        android:toDegrees="12" />
+    <translate
+        android:duration="440"
+        android:fromXDelta="0"
+        android:fromYDelta="0"
+        android:interpolator="@android:interpolator/decelerate_quad"
+        android:toXDelta="-170%p"
+        android:toYDelta="-4%p" />
+</set>

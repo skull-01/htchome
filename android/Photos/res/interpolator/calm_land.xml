@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Sweep: a soft landing for a print coming back on top: it enters already moving, then slows
+     gently into place with no overshoot. -->
+<pathInterpolator xmlns:android="http://schemas.android.com/apk/res/android"
+    android:controlX1="0.3"
+    android:controlX2="0.3"
+    android:controlY1="0.4"
+    android:controlY2="1" />
